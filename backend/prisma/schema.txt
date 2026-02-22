@@ -1,0 +1,169 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(uuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  avatar    String?
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  articles  Article[]
+  comments  Comment[]
+  likes     Like[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
+}
+
+model Article {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  content       String
+  excerpt       String?
+  status        Status    @default(DRAFT)
+  featuredImage String?
+  views         Int       @default(0)
+  isFeatured    Boolean   @default(false)
+
+  authorId      String
+  author        User      @relation(fields: [authorId], references: [id], onDelete: RESTRICT)
+
+  categoryId    String
+  category      Category  @relation(fields: [categoryId], references: [id], onDelete: RESTRICT)
+
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  tags          ArticleTag[]
+  seo           SeoMeta?
+  comments      Comment[]
+  likes         Like[]
+  history       ArticleHistory[]
+
+  @@index([status, publishedAt])
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@fulltext([title, content])
+  @@map("articles")
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  description String?
+
+  articles    Article[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@map("categories")
+}
+
+model Tag {
+  id        String       @id @default(uuid())
+  name      String       @unique
+  slug      String       @unique
+  articles  ArticleTag[]
+  createdAt DateTime     @default(now())
+
+  @@map("tags")
+}
+
+model ArticleTag {
+  articleId String
+  tagId     String
+
+  article   Article @relation(fields: [articleId], references: [id], onDelete: CASCADE)
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: CASCADE)
+
+  @@id([articleId, tagId])
+  @@map("article_tags")
+}
+
+model SeoMeta {
+  id              String  @id @default(uuid())
+  articleId       String  @unique
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  canonicalUrl    String?
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: CASCADE)
+
+  @@map("seo_meta")
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: CASCADE)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: CASCADE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([articleId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("comments")
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: CASCADE)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: CASCADE)
+  createdAt DateTime @default(now())
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@map("likes")
+}
+
+model ArticleHistory {
+  id        String   @id @default(uuid())
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: CASCADE)
+  title     String
+  content   String
+  status    Status
+  updatedBy String
+  createdAt DateTime @default(now())
+
+  @@index([articleId])
+  @@index([createdAt])
+  @@map("article_history")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  WRITER
+  USER
+}
+
+enum Status {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
