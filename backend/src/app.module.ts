@@ -1,26 +1,29 @@
 // src/app.module.ts
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
-import { ConfigModule } from '@nestjs/config'; // Tambahkan ini
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
-import { AuthModule } from './modules/auth/auth.module'; // Tambahkan ini
+import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module'; // <-- TAMBAHKAN
+import { TestRoleModule } from './modules/test-role/test-role.module';
 import { AppController } from './app.controller';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
+import { JwtAuthGuard } from './common/guards/jwt.guard';
+import { RolesGuard } from './common/guards/roles.guard';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ // Tambahkan ConfigModule
-      isGlobal: true, // Biar bisa dipakai di mana saja
-    }),
+    ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
-    AuthModule, // Tambahkan AuthModule
+    AuthModule,
+    UsersModule, // <-- TAMBAHKAN DI SINI
+    TestRoleModule,
   ],
   controllers: [AppController],
   providers: [
-    {
-      provide: APP_FILTER,
-      useClass: PrismaClientExceptionFilter,
-    },
+    { provide: APP_FILTER, useClass: PrismaClientExceptionFilter },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
   ],
 })
 export class AppModule {}
