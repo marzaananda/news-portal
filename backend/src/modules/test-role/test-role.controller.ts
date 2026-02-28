@@ -1,4 +1,4 @@
-// src/modules/test-role/test-role.controller.ts
+// src/modules/test-role/test-role.controller.ts (update)
 import { Controller, Get, Post, Put, Delete } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
@@ -7,62 +7,109 @@ import { Role } from '../../common/enums/role.enum';
 @Controller('test-role')
 export class TestRoleController {
   
-  // PUBLIC - Bisa diakses tanpa token
+  // ========== PUBLIC ENDPOINTS ==========
   @Public()
   @Get('public')
-  getPublic() {
+  testPublic() {
     return {
-      message: 'Ini endpoint PUBLIC - bisa diakses siapa saja',
-      note: 'Tidak perlu login'
+      endpoint: 'PUBLIC GET',
+      message: 'Ini endpoint PUBLIC - bisa diakses SIAPAPUN tanpa token',
+      expected: '✅ 200 OK'
     };
   }
 
-  // PROTECTED - Butuh token (role apapun)
+  // ========== PROTECTED ENDPOINTS (Butuh token, role apapun) ==========
   @Get('protected')
-  getProtected() {
+  testProtected() {
     return {
-      message: 'Ini endpoint PROTECTED - butuh login',
-      note: 'Bisa diakses semua user yang sudah login'
+      endpoint: 'PROTECTED GET',
+      message: 'Ini endpoint PROTECTED - butuh TOKEN (role apapun)',
+      expected: '✅ 200 OK (dengan token valid)',
+      yourRole: 'role dari token'
     };
   }
 
-  // USER ONLY - Hanya user dengan role USER
+  @Post('protected')
+  testProtectedPost() {
+    return {
+      endpoint: 'PROTECTED POST',
+      message: 'Ini endpoint PROTECTED POST - butuh TOKEN',
+      expected: '✅ 200 OK'
+    };
+  }
+
+  // ========== ROLE-SPECIFIC ENDPOINTS ==========
   @Roles(Role.USER)
   @Get('user-only')
-  getUserOnly() {
+  testUserOnly() {
     return {
-      message: 'Ini endpoint USER ONLY',
-      note: 'Hanya user dengan role USER yang bisa akses'
+      endpoint: 'USER ONLY',
+      message: 'Hanya USER yang bisa akses',
+      expected: '✅ 200 OK (jika role USER)',
+      note: 'ADMIN dan EDITOR juga bisa akses (karena role hierarki? Tergantung implementasi)'
     };
   }
 
-  // EDITOR ONLY - Hanya user dengan role EDITOR
   @Roles(Role.EDITOR)
   @Get('editor-only')
-  getEditorOnly() {
+  testEditorOnly() {
     return {
-      message: 'Ini endpoint EDITOR ONLY',
-      note: 'Hanya user dengan role EDITOR yang bisa akses'
+      endpoint: 'EDITOR ONLY',
+      message: 'Hanya EDITOR yang bisa akses',
+      expected: '✅ 200 OK (jika role EDITOR)',
+      note: 'ADMIN biasanya juga bisa akses (tergantung kebijakan)'
     };
   }
 
-  // ADMIN ONLY - Hanya user dengan role ADMIN
   @Roles(Role.ADMIN)
   @Get('admin-only')
-  getAdminOnly() {
+  testAdminOnly() {
     return {
-      message: 'Ini endpoint ADMIN ONLY',
-      note: 'Hanya user dengan role ADMIN yang bisa akses'
+      endpoint: 'ADMIN ONLY',
+      message: 'Hanya ADMIN yang bisa akses',
+      expected: '✅ 200 OK (jika role ADMIN)'
     };
   }
 
-  // MULTI ROLE - Bisa diakses ADMIN dan EDITOR
   @Roles(Role.ADMIN, Role.EDITOR)
-  @Post('manage')
-  manage() {
+  @Get('admin-editor')
+  testAdminEditor() {
     return {
-      message: 'Ini endpoint untuk ADMIN dan EDITOR',
-      note: 'USER biasa tidak bisa akses'
+      endpoint: 'ADMIN & EDITOR',
+      message: 'ADMIN dan EDITOR bisa akses',
+      expected: '✅ 200 OK (jika role ADMIN atau EDITOR)',
+      note: 'USER tidak bisa akses'
+    };
+  }
+
+  // ========== TEST DENGAN METHOD BERBEDA ==========
+  @Roles(Role.ADMIN)
+  @Post('admin-post')
+  testAdminPost() {
+    return {
+      endpoint: 'ADMIN POST',
+      message: 'Hanya ADMIN yang bisa POST',
+      expected: '✅ 200 OK'
+    };
+  }
+
+  @Roles(Role.EDITOR)
+  @Put('editor-put')
+  testEditorPut() {
+    return {
+      endpoint: 'EDITOR PUT',
+      message: 'Hanya EDITOR yang bisa PUT',
+      expected: '✅ 200 OK'
+    };
+  }
+
+  @Roles(Role.ADMIN)
+  @Delete('admin-delete')
+  testAdminDelete() {
+    return {
+      endpoint: 'ADMIN DELETE',
+      message: 'Hanya ADMIN yang bisa DELETE',
+      expected: '✅ 200 OK'
     };
   }
 }
