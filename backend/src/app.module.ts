@@ -10,13 +10,15 @@ import { AppController } from './app.controller';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { CategoriesModule } from './modules/categories/categories.module'; // <-- TAMBAHKAN
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     AuthModule,
-    UsersModule, // <-- TAMBAHKAN DI SINI
+    UsersModule, 
+    CategoriesModule,
     TestRoleModule,
   ],
   controllers: [AppController],
