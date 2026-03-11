@@ -1,26 +1,28 @@
-// src/app.module.ts
+// src/app.module.ts (tambahkan ArticlesModule)
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
-import { UsersModule } from './modules/users/users.module'; 
+import { UsersModule } from './modules/users/users.module';
+import { CategoriesModule } from './modules/categories/categories.module';
+import { TagsModule } from './modules/tags/tags.module';
+import { ArticlesModule } from './modules/articles/articles.module'; 
 import { TestRoleModule } from './modules/test-role/test-role.module';
 import { AppController } from './app.controller';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
-import { CategoriesModule } from './modules/categories/categories.module'; 
-import { TagsModule } from './modules/tags/tags.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     AuthModule,
-    UsersModule, 
+    UsersModule,
     CategoriesModule,
     TagsModule,
+    ArticlesModule, // <-- TAMBAHKAN DI SINI
     TestRoleModule,
   ],
   controllers: [AppController],

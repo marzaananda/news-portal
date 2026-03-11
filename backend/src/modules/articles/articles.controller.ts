@@ -1,0 +1,124 @@
+// src/modules/articles/articles.controller.ts
+import { 
+  Controller, 
+  Get, 
+  Post, 
+  Body, 
+  Put, 
+  Param, 
+  Delete,
+  Query,
+  Request,
+  HttpCode,
+  HttpStatus,
+  Patch
+} from '@nestjs/common';
+import { ArticlesService } from './articles.service';
+import { CreateArticleDto } from './dto/create-article.dto';
+import { UpdateArticleDto } from './dto/update-article.dto';
+import { ArticleQueryDto } from './dto/article-query.dto';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Public } from '../../common/decorators/public.decorator';
+import { Role } from '../../common/enums/role.enum';
+
+@Controller('articles')
+export class ArticlesController {
+  constructor(private readonly articlesService: ArticlesService) {}
+
+  // PUBLIC: Lihat semua artikel (hanya yang PUBLISHED)
+  @Public()
+  @Get()
+  async findAll(@Query() query: ArticleQueryDto) {
+    // Untuk public, hanya tampilkan yang PUBLISHED
+    query.status = 'PUBLISHED';
+    return this.articlesService.findAll(query);
+  }
+
+  // PUBLIC: Lihat artikel by ID
+  @Public()
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.articlesService.findOne(id);
+  }
+
+  // PUBLIC: Lihat artikel by slug
+  @Public()
+  @Get('slug/:slug')
+  async findBySlug(@Param('slug') slug: string) {
+    return this.articlesService.findBySlug(slug);
+  }
+
+  // ADMIN/EDITOR: Lihat semua artikel (termasuk DRAFT)
+  @Get('admin/all')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async findAllAdmin(@Query() query: ArticleQueryDto) {
+    return this.articlesService.findAll(query);
+  }
+
+  // EDITOR: Lihat artikel saya sendiri
+  @Get('my/articles')
+  @Roles(Role.EDITOR)
+  async getMyArticles(
+    @Request() req,
+    @Query() query: ArticleQueryDto
+  ) {
+    return this.articlesService.getMyArticles(req.user.id, query);
+  }
+
+  // ADMIN/EDITOR: Buat artikel baru
+  @Post()
+  @Roles(Role.ADMIN, Role.EDITOR)
+  @HttpCode(HttpStatus.CREATED)
+  async create(
+    @Body() createArticleDto: CreateArticleDto,
+    @Request() req
+  ) {
+    return this.articlesService.create(createArticleDto, req.user.id);
+  }
+
+  // ADMIN/EDITOR: Update artikel
+  @Put(':id')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async update(
+    @Param('id') id: string,
+    @Body() updateArticleDto: UpdateArticleDto,
+    @Request() req
+  ) {
+    return this.articlesService.update(
+      id, 
+      updateArticleDto, 
+      req.user.id, 
+      req.user.role
+    );
+  }
+
+  // ADMIN/EDITOR: Publish artikel
+  @Patch(':id/publish')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async publish(
+    @Param('id') id: string,
+    @Request() req
+  ) {
+    return this.articlesService.publish(id, req.user.id, req.user.role);
+  }
+
+  // ADMIN/EDITOR: Archive artikel
+  @Patch(':id/archive')
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async archive(
+    @Param('id') id: string,
+    @Request() req
+  ) {
+    return this.articlesService.archive(id, req.user.id, req.user.role);
+  }
+
+  // ADMIN ONLY: Hapus artikel
+  @Delete(':id')
+  @Roles(Role.ADMIN)
+  async remove(
+    @Param('id') id: string,
+    @Request() req
+  ) {
+    return this.articlesService.remove(id, req.user.id, req.user.role);
+  }
+}

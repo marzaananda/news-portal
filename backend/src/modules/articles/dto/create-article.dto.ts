@@ -5,6 +5,7 @@ import {
   IsOptional, 
   IsBoolean, 
   IsUUID,
+  IsArray,
   MinLength,
   MaxLength 
 } from 'class-validator';
@@ -12,18 +13,18 @@ import {
 export class CreateArticleDto {
   @IsString()
   @IsNotEmpty()
-  @MinLength(3)
+  @MinLength(5)
   @MaxLength(200)
   title: string;
 
   @IsString()
   @IsNotEmpty()
-  @MinLength(10)
+  @MinLength(50)
   content: string;
 
   @IsString()
   @IsOptional()
-  @MaxLength(500)
+  @MaxLength(300)
   excerpt?: string;
 
   @IsString()
@@ -34,11 +35,12 @@ export class CreateArticleDto {
   @IsNotEmpty()
   categoryId: string;
 
+  @IsArray()
+  @IsUUID(undefined, { each: true })
+  @IsOptional()
+  tagIds?: string[];
+
   @IsBoolean()
   @IsOptional()
   isFeatured?: boolean;
-
-  @IsUUID(undefined, { each: true })
-  @IsOptional()
-  tags?: string[];
 }
