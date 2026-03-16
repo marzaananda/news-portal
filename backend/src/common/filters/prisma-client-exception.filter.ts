@@ -13,35 +13,23 @@ export class PrismaClientExceptionFilter implements ExceptionFilter {
     let message = 'Database error';
 
     switch (exception.code) {
-      case 'P2002': // Unique constraint violation
+      case 'P2002':
         status = HttpStatus.CONFLICT;
         message = 'Data already exists';
         break;
-        
-      case 'P2025': // Record not found
+      case 'P2025':
         status = HttpStatus.NOT_FOUND;
         message = 'Record not found';
         break;
-        
-      case 'P2003': // Foreign key constraint failed
+      case 'P2003':
         status = HttpStatus.BAD_REQUEST;
         message = 'Related record not found';
         break;
-        
-      case 'P2014': // Required relation violation
-        status = HttpStatus.BAD_REQUEST;
-        message = 'Required relation violation';
-        break;
-        
-      default:
-        // Log error for debugging
-        console.error('Prisma Error:', exception);
     }
 
     response.status(status).json({
-      success: false,
       statusCode: status,
-      message: message,
+      message,
       error: exception.code,
       timestamp: new Date().toISOString(),
       path: request.url,

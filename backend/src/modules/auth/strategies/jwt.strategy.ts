@@ -3,14 +3,10 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../../prisma/prisma.service';
-import { AuthService } from '../auth.service'; // Tambahkan
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(
-    private prisma: PrismaService,
-    private authService: AuthService, // Inject AuthService
-  ) {
+  constructor(private prisma: PrismaService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -19,8 +15,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
-    // Dapatkan token dari request (agak tricky, tapi bisa)
-    // Untuk sederhananya, kita skip blacklist dulu
+    console.log('=== JWT Strategy ===');
+    console.log('Payload from token:', payload);
     
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
@@ -34,10 +30,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       },
     });
 
+    console.log('User found in database:', user);
+
     if (!user || !user.isActive) {
+      console.log('User not found or inactive');
       throw new UnauthorizedException('User not found or inactive');
     }
 
+    console.log('Returning user from JWT Strategy:', user);
+    console.log('========================');
+    
     return user;
   }
 }

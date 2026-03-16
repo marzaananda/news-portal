@@ -1,5 +1,5 @@
 // src/modules/articles/articles.service.ts
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
@@ -10,6 +10,27 @@ import { slugify } from '../../common/utils/slugify.util';
 export class ArticlesService {
   constructor(private prisma: PrismaService) { }
 
+  // ============= HELPER METHODS =============
+  private formatArticleResponse(article: any) {
+    if (!article) return null;
+    
+    const { tags, ...rest } = article;
+    
+    return {
+      ...rest,
+      tags: tags ? tags.map((t: any) => t.tag || t) : []
+    };
+  }
+
+  private shuffleArray(array: any[]): any[] {
+    for (let i = array.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+  }
+
+  // ============= CREATE =============
   async create(createArticleDto: CreateArticleDto, authorId: string) {
     const { tagIds, ...articleData } = createArticleDto;
 
@@ -83,114 +104,165 @@ export class ArticlesService {
     };
   }
 
-// src/modules/articles/articles.service.ts - bagian findAll
+  // ============= FIND ALL =============
+  async findAll(query: ArticleQueryDto) {
+    console.log('Query received:', query);
 
-async findAll(query: ArticleQueryDto) {
-  console.log('Query received:', query);
-  
-  // Set default values jika undefined
-  const page = query.page && query.page > 0 ? query.page : 1;
-  const limit = query.limit && query.limit > 0 ? query.limit : 10;
-  const { search, categoryId, tagId, status, sortBy, sortOrder } = query;
+    const {
+      page = 1,
+      limit = 10,
+      search,
+      categoryId,
+      categoryIds,
+      tagId,
+      tagIds,
+      authorId,
+      status,
+      startDate,
+      endDate,
+      isFeatured,
+      sortBy,
+      sortOrder,
+      minViews
+    } = query;
 
-  const skip = (page - 1) * limit;
+    const skip = (page - 1) * limit;
 
-  // Build where condition
-  const where: any = {};
+    // Build where condition
+    const where: any = {};
 
-  if (status) {
-    where.status = status;
-    console.log('Filter by status:', status);
-  }
+    // Filter by status
+    if (status) {
+      where.status = status;
+    }
 
-  if (categoryId) {
-    where.categoryId = categoryId;
-  }
+    // Filter by category (single)
+    if (categoryId) {
+      where.categoryId = categoryId;
+    }
 
-  if (tagId) {
-    where.tags = {
-      some: {
-        tagId: tagId
+    // Filter by multiple categories
+    if (categoryIds && categoryIds.length > 0) {
+      where.categoryId = { in: categoryIds };
+    }
+
+    // Filter by tag (single)
+    if (tagId) {
+      where.tags = {
+        some: { tagId }
+      };
+    }
+
+    // Filter by multiple tags
+    if (tagIds && tagIds.length > 0) {
+      where.tags = {
+        some: { tagId: { in: tagIds } }
+      };
+    }
+
+    // Filter by author
+    if (authorId) {
+      where.authorId = authorId;
+    }
+
+    // Filter by featured
+    if (isFeatured !== undefined) {
+      where.isFeatured = isFeatured;
+    }
+
+    // Filter by minimum views
+    if (minViews !== undefined) {
+      where.views = { gte: minViews };
+    }
+
+    // Filter by date range
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) {
+        where.createdAt.gte = new Date(startDate);
+      }
+      if (endDate) {
+        where.createdAt.lte = new Date(endDate);
+      }
+    }
+
+    // Search
+    if (search && search.trim() !== '') {
+      where.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { content: { contains: search, mode: 'insensitive' } },
+        { excerpt: { contains: search, mode: 'insensitive' } }
+      ];
+    }
+
+    // Sorting
+    let orderBy: any = { createdAt: 'desc' }; // Default
+
+    if (sortBy && sortOrder) {
+      if (sortBy === 'random') {
+        // Untuk random, kita tidak bisa pakai orderBy biasa
+        // Akan di-handle secara terpisah
+      } else {
+        orderBy = { [sortBy]: sortOrder };
+      }
+    }
+
+    console.log('Where condition:', JSON.stringify(where, null, 2));
+
+    // Get articles
+    let articles;
+    let total;
+
+    if (sortBy === 'random') {
+      // Untuk random, ambil semua lalu acak
+      articles = await this.prisma.article.findMany({
+        where,
+        include: {
+          author: { select: { id: true, name: true, avatar: true } },
+          category: { select: { id: true, name: true, slug: true } },
+          tags: { include: { tag: { select: { id: true, name: true, slug: true } } } }
+        }
+      });
+
+      // Acak array
+      articles = this.shuffleArray(articles);
+
+      // Apply pagination manual
+      total = articles.length;
+      articles = articles.slice(skip, skip + limit);
+    } else {
+      // Normal query with pagination
+      [articles, total] = await Promise.all([
+        this.prisma.article.findMany({
+          where,
+          skip,
+          take: limit,
+          orderBy,
+          include: {
+            author: { select: { id: true, name: true, avatar: true } },
+            category: { select: { id: true, name: true, slug: true } },
+            tags: { include: { tag: { select: { id: true, name: true, slug: true } } } }
+          }
+        }),
+        this.prisma.article.count({ where })
+      ]);
+    }
+
+    return {
+      success: true,
+      data: articles.map(article => this.formatArticleResponse(article)),
+      meta: {
+        page,
+        limit,
+        total,
+        pages: Math.ceil(total / limit),
+        hasNext: page < Math.ceil(total / limit),
+        hasPrevious: page > 1
       }
     };
   }
 
-  if (search) {
-    where.OR = [
-      { title: { contains: search, mode: 'insensitive' } },
-      { content: { contains: search, mode: 'insensitive' } },
-      { excerpt: { contains: search, mode: 'insensitive' } }
-    ];
-  }
-
-  // Tentukan orderBy dengan aman
-  let orderBy: any = { createdAt: 'desc' }; // Default
-  
-  if (sortBy && sortOrder) {
-    // Pastikan sortBy adalah field yang valid di schema
-    const validSortFields = ['createdAt', 'views', 'title', 'publishedAt'];
-    if (validSortFields.includes(sortBy)) {
-      orderBy = { [sortBy]: sortOrder };
-    }
-  }
-
-  console.log('Skip:', skip, 'Take:', limit);
-  console.log('Where:', JSON.stringify(where, null, 2));
-  console.log('OrderBy:', orderBy);
-
-  // Get articles and total count
-  const [articles, total] = await Promise.all([
-    this.prisma.article.findMany({
-      where,
-      skip,           // ← PASTIKAN INI NUMBER, bukan undefined
-      take: limit,    // ← PASTIKAN INI NUMBER, bukan undefined
-      orderBy,
-      include: {
-        author: {
-          select: {
-            id: true,
-            name: true,
-            avatar: true
-          }
-        },
-        category: {
-          select: {
-            id: true,
-            name: true,
-            slug: true
-          }
-        },
-        tags: {
-          include: {
-            tag: {
-              select: {
-                id: true,
-                name: true,
-                slug: true
-              }
-            }
-          }
-        }
-      }
-    }),
-    this.prisma.article.count({ where })
-  ]);
-
-  console.log(`Found ${articles.length} articles, total: ${total}`);
-
-  return {
-    success: true,
-    data: articles.map(article => this.formatArticleResponse(article)),
-    meta: {
-      page,
-      limit,
-      total,
-      pages: Math.ceil(total / limit),
-      hasNext: page < Math.ceil(total / limit),
-      hasPrevious: page > 1
-    }
-  };
-}
+  // ============= FIND ONE =============
   async findOne(id: string) {
     const article = await this.prisma.article.findUnique({
       where: { id },
@@ -201,7 +273,6 @@ async findAll(query: ArticleQueryDto) {
             name: true,
             email: true,
             avatar: true
-            // HAPUS bio
           }
         },
         category: {
@@ -224,7 +295,6 @@ async findAll(query: ArticleQueryDto) {
           }
         },
         seo: true
-        // HAPUS _count
       }
     });
 
@@ -246,6 +316,7 @@ async findAll(query: ArticleQueryDto) {
     };
   }
 
+  // ============= FIND BY SLUG =============
   async findBySlug(slug: string) {
     const article = await this.prisma.article.findUnique({
       where: { slug },
@@ -255,7 +326,6 @@ async findAll(query: ArticleQueryDto) {
             id: true,
             name: true,
             avatar: true
-            // HAPUS bio
           }
         },
         category: {
@@ -277,7 +347,6 @@ async findAll(query: ArticleQueryDto) {
           }
         },
         seo: true
-        // HAPUS _count
       }
     });
 
@@ -299,6 +368,7 @@ async findAll(query: ArticleQueryDto) {
     };
   }
 
+  // ============= UPDATE =============
   async update(id: string, updateArticleDto: UpdateArticleDto, userId: string, userRole: string) {
     const { tagIds, ...articleData } = updateArticleDto;
 
@@ -389,6 +459,7 @@ async findAll(query: ArticleQueryDto) {
     };
   }
 
+  // ============= PUBLISH =============
   async publish(id: string, userId: string, userRole: string) {
     const article = await this.prisma.article.findUnique({
       where: { id }
@@ -440,6 +511,7 @@ async findAll(query: ArticleQueryDto) {
     };
   }
 
+  // ============= ARCHIVE =============
   async archive(id: string, userId: string, userRole: string) {
     const article = await this.prisma.article.findUnique({
       where: { id }
@@ -467,50 +539,111 @@ async findAll(query: ArticleQueryDto) {
     };
   }
 
+  // ============= REMOVE =============
   async remove(id: string, userId: string, userRole: string) {
-    const article = await this.prisma.article.findUnique({
-      where: { id }
-    });
+    console.log('=== REMOVE SERVICE ===');
+    console.log('Params:', { id, userId, userRole });
 
-    if (!article) {
-      throw new NotFoundException(`Article with ID ${id} not found`);
+    try {
+      // Cek apakah article ada
+      const article = await this.prisma.article.findUnique({
+        where: { id },
+        include: {
+          tags: true,
+          seo: true
+        }
+      });
+
+      console.log('Article found:', article ? 'Yes' : 'No');
+
+      if (!article) {
+        throw new NotFoundException(`Article with ID ${id} not found`);
+      }
+
+      // Hanya ADMIN yang bisa delete
+      if (userRole !== 'ADMIN') {
+        throw new ForbiddenException('Only admin can delete articles');
+      }
+
+      // Gunakan transaction untuk menghapus relasi dan article
+      await this.prisma.$transaction(async (prisma) => {
+        // Hapus tags terlebih dahulu
+        if (article.tags && article.tags.length > 0) {
+          console.log('Deleting tags...');
+          await prisma.articleTag.deleteMany({
+            where: { articleId: id }
+          });
+        }
+
+        // Hapus SEO jika ada
+        if (article.seo) {
+          console.log('Deleting SEO...');
+          await prisma.seoMeta.delete({
+            where: { articleId: id }
+          });
+        }
+
+        // Hapus article
+        console.log('Deleting article...');
+        await prisma.article.delete({
+          where: { id }
+        });
+      });
+
+      console.log('Article deleted successfully');
+
+      return {
+        success: true,
+        message: 'Article deleted successfully'
+      };
+
+    } catch (error) {
+      console.error('SERVICE ERROR:', {
+        name: error.name,
+        message: error.message,
+        code: error.code,
+        stack: error.stack
+      });
+
+      // Throw dengan pesan yang lebih jelas
+      if (error.code === 'P2025') {
+        throw new NotFoundException('Article not found');
+      }
+      if (error.code === 'P2003') {
+        throw new BadRequestException('Cannot delete article because it has related records');
+      }
+
+      throw error;
     }
-
-    // Hanya ADMIN yang bisa delete artikel (EDITOR tidak bisa delete)
-    if (userRole !== 'ADMIN') {
-      throw new ForbiddenException('Only admin can delete articles');
-    }
-
-    await this.prisma.article.delete({
-      where: { id }
-    });
-
-    return {
-      success: true,
-      message: 'Article deleted successfully'
-    };
   }
 
+  // ============= GET MY ARTICLES =============
   async getMyArticles(userId: string, query: ArticleQueryDto) {
-    const { page, limit, status } = query;
-    const skip = (page - 1) * limit;
+    console.log('=== GET MY ARTICLES SERVICE ===');
+    console.log('User ID:', userId);
+    console.log('Query:', query);
 
-    const where: any = {
-      authorId: userId
-    };
+    try {
+      const { page = 1, limit = 10, status } = query;
+      const skip = (page - 1) * limit;
 
-    if (status) {
-      where.status = status;
-    }
+      console.log('Pagination:', { page, limit, skip });
 
-    const [articles, total] = await Promise.all([
-      this.prisma.article.findMany({
+      const where: any = {
+        authorId: userId
+      };
+
+      if (status) {
+        where.status = status;
+      }
+
+      console.log('Where condition:', JSON.stringify(where, null, 2));
+
+      const articles = await this.prisma.article.findMany({
         where,
         skip,
         take: limit,
-        orderBy: {
-          createdAt: 'desc'
-        },
+        orderBy: { createdAt: 'desc' },
         include: {
           category: {
             select: {
@@ -529,30 +662,121 @@ async findAll(query: ArticleQueryDto) {
               }
             }
           }
-          // HAPUS _count
         }
-      }),
-      this.prisma.article.count({ where })
-    ]);
+      });
+
+      console.log(`Found ${articles.length} articles`);
+
+      const total = await this.prisma.article.count({ where });
+      console.log('Total count:', total);
+
+      // Format response
+      const formattedArticles = articles.map(article => ({
+        ...article,
+        tags: article.tags.map((t: any) => t.tag)
+      }));
+
+      return {
+        success: true,
+        data: formattedArticles,
+        meta: {
+          page,
+          limit,
+          total,
+          pages: Math.ceil(total / limit)
+        }
+      };
+
+    } catch (error) {
+      console.error('ERROR IN GET MY ARTICLES:');
+      console.error('Name:', error.name);
+      console.error('Message:', error.message);
+      console.error('Stack:', error.stack);
+      console.error('Code:', error.code);
+
+      throw error;
+    }
+  }
+
+  // ============= GET RELATED ARTICLES =============
+  async getRelatedArticles(articleId: string, limit: number = 5) {
+    const article = await this.prisma.article.findUnique({
+      where: { id: articleId },
+      include: {
+        tags: { select: { tagId: true } },
+        category: { select: { id: true } }
+      }
+    });
+
+    if (!article) {
+      throw new NotFoundException('Article not found');
+    }
+
+    const tagIds = article.tags.map(t => t.tagId);
+    const categoryId = article.category.id;
+
+    const related = await this.prisma.article.findMany({
+      where: {
+        id: { not: articleId },
+        status: 'PUBLISHED',
+        OR: [
+          { categoryId: categoryId },
+          { tags: { some: { tagId: { in: tagIds } } } }
+        ]
+      },
+      take: limit,
+      include: {
+        author: { select: { id: true, name: true, avatar: true } },
+        category: { select: { id: true, name: true, slug: true } },
+        tags: { include: { tag: { select: { id: true, name: true, slug: true } } } }
+      },
+      orderBy: { views: 'desc' }
+    });
 
     return {
       success: true,
-      data: articles.map(article => this.formatArticleResponse(article)),
-      meta: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit)
-      }
+      data: related.map(article => this.formatArticleResponse(article))
     };
   }
 
-  private formatArticleResponse(article: any) {
-    const { tags, ...rest } = article;
+  // ============= GET ARTICLES BY AUTHOR =============
+  async getArticlesByAuthor(authorId: string, query: ArticleQueryDto) {
+    query.authorId = authorId;
+    return this.findAll(query);
+  }
+
+  // ============= GET ARCHIVE =============
+  async getArchive() {
+    const articles = await this.prisma.article.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { publishedAt: true },
+      orderBy: { publishedAt: 'desc' }
+    });
+
+    // Group by year-month
+    const archive = {};
+
+    articles.forEach(article => {
+      if (article.publishedAt) {
+        const date = new Date(article.publishedAt);
+        const year = date.getFullYear();
+        const month = date.getMonth() + 1;
+        const key = `${year}-${month.toString().padStart(2, '0')}`;
+
+        if (!archive[key]) {
+          archive[key] = {
+            year,
+            month,
+            count: 0
+          };
+        }
+        archive[key].count++;
+      }
+    });
 
     return {
-      ...rest,
-      tags: tags ? tags.map((t: any) => t.tag || t) : []
+      success: true,
+      data: Object.values(archive)
     };
   }
 }

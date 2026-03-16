@@ -11,7 +11,10 @@ import {
   Request,
   HttpCode,
   HttpStatus,
-  Patch
+  Patch,
+  NotFoundException,     // <-- TAMBAHKAN
+  ForbiddenException,     // <-- TAMBAHKAN
+  BadRequestException     // <-- TAMBAHKAN
 } from '@nestjs/common';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -23,13 +26,12 @@ import { Role } from '../../common/enums/role.enum';
 
 @Controller('articles')
 export class ArticlesController {
-  constructor(private readonly articlesService: ArticlesService) {}
+  constructor(private readonly articlesService: ArticlesService) {}  // <-- HANYA ini
 
   // PUBLIC: Lihat semua artikel (hanya yang PUBLISHED)
   @Public()
   @Get()
   async findAll(@Query() query: ArticleQueryDto) {
-    // Untuk public, hanya tampilkan yang PUBLISHED
     query.status = 'PUBLISHED';
     return this.articlesService.findAll(query);
   }
@@ -56,14 +58,23 @@ export class ArticlesController {
   }
 
   // EDITOR: Lihat artikel saya sendiri
-  @Get('my/articles')
-  @Roles(Role.EDITOR)
-  async getMyArticles(
-    @Request() req,
-    @Query() query: ArticleQueryDto
-  ) {
-    return this.articlesService.getMyArticles(req.user.id, query);
-  }
+// src/modules/articles/articles.controller.ts
+
+@Get('my/articles')
+@Roles(Role.EDITOR)
+async getMyArticles(
+  @Request() req,
+  @Query() query: ArticleQueryDto
+) {
+  console.log('=== GET MY ARTICLES ===');
+  console.log('User:', req.user);
+  console.log('User ID:', req.user?.id);
+  console.log('User Role:', req.user?.role);
+  console.log('Query:', query);
+  console.log('=======================');
+  
+  return this.articlesService.getMyArticles(req.user.id, query);
+}
 
   // ADMIN/EDITOR: Buat artikel baru
   @Post()
@@ -119,6 +130,7 @@ export class ArticlesController {
     @Param('id') id: string,
     @Request() req
   ) {
+    console.log('DELETE endpoint called with ID:', id);
     return this.articlesService.remove(id, req.user.id, req.user.role);
   }
 }
