@@ -7,7 +7,9 @@ import {
   Min, 
   IsIn,
   IsDateString,
-  IsArray
+  IsArray,
+  IsBoolean,
+  Matches
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -64,16 +66,32 @@ export class ArticleQueryDto {
 
   // FILTER BY DATE RANGE
   @IsOptional()
-  @IsDateString()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'startDate must be in format YYYY-MM-DD'
+  })
   startDate?: string;
 
   @IsOptional()
-  @IsDateString()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'endDate must be in format YYYY-MM-DD'
+  })
   endDate?: string;
+
+  // Atau terima ISO string
+  @IsOptional()
+  @IsString()
+  startDateISO?: string;
+
+  @IsOptional()
+  @IsString()
+  endDateISO?: string;
 
   // FILTER BY FEATURED
   @IsOptional()
-  @Type(() => Boolean)
+  @Type(() => Boolean)  
+  @IsBoolean()         
   isFeatured?: boolean;
 
   // SORTING

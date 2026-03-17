@@ -13,9 +13,9 @@ export class ArticlesService {
   // ============= HELPER METHODS =============
   private formatArticleResponse(article: any) {
     if (!article) return null;
-    
+
     const { tags, ...rest } = article;
-    
+
     return {
       ...rest,
       tags: tags ? tags.map((t: any) => t.tag || t) : []
@@ -108,6 +108,17 @@ export class ArticlesService {
   async findAll(query: ArticleQueryDto) {
     console.log('Query received:', query);
 
+    if (query.tagIds && typeof query.tagIds === 'string') {
+      console.log('tagIds is string, splitting...');
+      query.tagIds = (query.tagIds as string).split(',').map(id => id.trim());
+    }
+
+    // Handle jika categoryIds datang sebagai string
+    if (query.categoryIds && typeof query.categoryIds === 'string') {
+      console.log('categoryIds is string, splitting...');
+      query.categoryIds = (query.categoryIds as string).split(',').map(id => id.trim());
+    }
+
     const {
       page = 1,
       limit = 10,
@@ -166,9 +177,12 @@ export class ArticlesService {
     }
 
     // Filter by featured
-    if (isFeatured !== undefined) {
-      where.isFeatured = isFeatured;
+    if (isFeatured !== undefined && isFeatured !== null) {
+      // Konversi ke boolean dengan aman
+      where.isFeatured = String(isFeatured).toLowerCase() === 'true' || String(isFeatured) === '1';
+      console.log('Filter by isFeatured:', where.isFeatured);
     }
+
 
     // Filter by minimum views
     if (minViews !== undefined) {
@@ -178,11 +192,28 @@ export class ArticlesService {
     // Filter by date range
     if (startDate || endDate) {
       where.createdAt = {};
+
       if (startDate) {
-        where.createdAt.gte = new Date(startDate);
+        // Jika format YYYY-MM-DD
+        if (startDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          const date = new Date(startDate);
+          date.setHours(0, 0, 0, 0); // Mulai dari jam 00:00:00
+          where.createdAt.gte = date;
+        }
+        // Jika format ISO
+        else {
+          where.createdAt.gte = new Date(startDate);
+        }
       }
+
       if (endDate) {
-        where.createdAt.lte = new Date(endDate);
+        if (endDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          const date = new Date(endDate);
+          date.setHours(23, 59, 59, 999); // Sampai jam 23:59:59
+          where.createdAt.lte = date;
+        } else {
+          where.createdAt.lte = new Date(endDate);
+        }
       }
     }
 
@@ -200,8 +231,6 @@ export class ArticlesService {
 
     if (sortBy && sortOrder) {
       if (sortBy === 'random') {
-        // Untuk random, kita tidak bisa pakai orderBy biasa
-        // Akan di-handle secara terpisah
       } else {
         orderBy = { [sortBy]: sortOrder };
       }
