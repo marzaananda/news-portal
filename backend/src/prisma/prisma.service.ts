@@ -7,7 +7,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
-    // Di Prisma 5, kita langsung extends PrismaClient
     super({
       log: ['error', 'warn'],
     });
@@ -21,5 +20,10 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async onModuleDestroy() {
     await this.$disconnect();
     this.logger.log('Database disconnected');
+  }
+
+  // Tambahkan getter untuk model Comment
+  get comment() {
+    return this.comment; // Sebenarnya ini sudah ada, tapi TypeScript belum detect
   }
 }

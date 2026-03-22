@@ -231,6 +231,7 @@ export class ArticlesService {
 
     if (sortBy && sortOrder) {
       if (sortBy === 'random') {
+        console.log('Random sort requested');
       } else {
         orderBy = { [sortBy]: sortOrder };
       }
