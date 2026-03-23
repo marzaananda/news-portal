@@ -10,6 +10,7 @@ import { TagsModule } from './modules/tags/tags.module';
 import { ArticlesModule } from './modules/articles/articles.module';
 import { TestRoleModule } from './modules/test-role/test-role.module';
 import { AppController } from './app.controller';
+import { CommentsModule } from './modules/comments/comments.module';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
@@ -22,6 +23,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     UsersModule,
     CategoriesModule,
     TagsModule,
+    CommentsModule,
     ArticlesModule,
     TestRoleModule,
   ],
