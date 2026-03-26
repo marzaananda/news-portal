@@ -1,12 +1,12 @@
 // src/modules/comments/comments.service.ts
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateCommentDto } from './dto/update-comments.dto';
 import { CreateCommentDto } from './dto/create-comments.dto';
 
 @Injectable()
 export class CommentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   // Buat komentar baru
   async create(articleId: string, userId: string, createCommentDto: CreateCommentDto) {
@@ -164,38 +164,56 @@ export class CommentsService {
 
   // Update komentar
   async update(id: string, userId: string, userRole: string, updateCommentDto: UpdateCommentDto) {
-    const comment = await this.prisma.comment.findUnique({
-      where: { id }
-    });
+    console.log('=== UPDATE COMMENT ===');
+    console.log('Input:', { id, userId, userRole, updateCommentDto });
 
-    if (!comment) {
-      throw new NotFoundException(`Comment with ID ${id} not found`);
-    }
+    try {
+      // Cek apakah komentar ada
+      const comment = await this.prisma.comment.findUnique({
+        where: { id }
+      });
 
-    // Cek authorization: USER hanya bisa update komentar sendiri
-    if (userRole === 'USER' && comment.userId !== userId) {
-      throw new ForbiddenException('You can only update your own comments');
-    }
+      console.log('Comment found:', comment);
 
-    const updatedComment = await this.prisma.comment.update({
-      where: { id },
-      data: updateCommentDto,
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            avatar: true
-          }
-        }
+      if (!comment) {
+        throw new NotFoundException(`Comment with ID ${id} not found`);
       }
-    });
 
-    return {
-      success: true,
-      message: 'Comment updated successfully',
-      data: updatedComment
-    };
+      // Cek authorization
+      if (userRole === 'USER' && comment.userId !== userId) {
+        throw new ForbiddenException('You can only update your own comments');
+      }
+
+      // Update dengan try-catch terpisah
+      try {
+        const updatedComment = await this.prisma.comment.update({
+          where: { id },
+          data: {
+            content: updateCommentDto.content
+          }
+        });
+
+        console.log('Update success:', updatedComment);
+
+        return {
+          success: true,
+          message: 'Comment updated successfully',
+          data: updatedComment
+        };
+      } catch (dbError) {
+        console.error('Database error on update:', dbError);
+        throw new BadRequestException(`Database error: ${dbError.message}`);
+      }
+
+    } catch (error) {
+      console.error('Full error:', {
+        name: error.name,
+        message: error.message,
+        code: error.code,
+        stack: error.stack
+      });
+      throw error;
+    }
   }
 
   // Hapus komentar (soft delete - bisa diubah status)
