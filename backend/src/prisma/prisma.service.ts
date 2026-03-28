@@ -1,4 +1,3 @@
-// src/prisma/prisma.service.ts
 import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
@@ -22,8 +21,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     this.logger.log('Database disconnected');
   }
 
-  // Tambahkan getter untuk model Comment
   get comment() {
-    return this.comment; // Sebenarnya ini sudah ada, tapi TypeScript belum detect
+    return this.comment; 
   }
 }

@@ -1,4 +1,3 @@
-// src/common/interceptors/transform.interceptor.ts
 import { Injectable, NestInterceptor, ExecutionContext, CallHandler } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -19,7 +18,7 @@ export class TransformInterceptor<T> implements NestInterceptor<T, Response<T>> 
         data: data?.data || data,
         message: data?.message || 'Success',
         timestamp: new Date().toISOString(),
-        ...(data?.meta && { meta: data.meta }) // Untuk pagination
+        ...(data?.meta && { meta: data.meta }) 
       }))
     );
   }

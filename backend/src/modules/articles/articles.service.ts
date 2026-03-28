@@ -1,4 +1,3 @@
-// src/modules/articles/articles.service.ts
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -34,26 +33,22 @@ export class ArticlesService {
   async create(createArticleDto: CreateArticleDto, authorId: string) {
     const { tagIds, ...articleData } = createArticleDto;
 
-    // Buat slug dari title
     const baseSlug = slugify(articleData.title);
     let slug = baseSlug;
 
-    // Cek apakah slug sudah ada, jika ya tambahkan counter
     let counter = 1;
     while (await this.prisma.article.findUnique({ where: { slug } })) {
       slug = `${baseSlug}-${counter}`;
       counter++;
     }
 
-    // Siapkan data untuk create
     const data: any = {
       ...articleData,
       slug,
       authorId,
-      status: 'DRAFT', // Default status
+      status: 'DRAFT', 
     };
 
-    // Handle tags jika ada
     if (tagIds && tagIds.length > 0) {
       data.tags = {
         create: tagIds.map(tagId => ({
@@ -96,7 +91,7 @@ export class ArticlesService {
       }
     });
 
-    // Format response
+
     return {
       success: true,
       message: 'Article created successfully',
@@ -113,7 +108,6 @@ export class ArticlesService {
       query.tagIds = (query.tagIds as string).split(',').map(id => id.trim());
     }
 
-    // Handle jika categoryIds datang sebagai string
     if (query.categoryIds && typeof query.categoryIds === 'string') {
       console.log('categoryIds is string, splitting...');
       query.categoryIds = (query.categoryIds as string).split(',').map(id => id.trim());
@@ -139,68 +133,55 @@ export class ArticlesService {
 
     const skip = (page - 1) * limit;
 
-    // Build where condition
     const where: any = {};
 
-    // Filter by status
     if (status) {
       where.status = status;
     }
 
-    // Filter by category (single)
     if (categoryId) {
       where.categoryId = categoryId;
     }
 
-    // Filter by multiple categories
     if (categoryIds && categoryIds.length > 0) {
       where.categoryId = { in: categoryIds };
     }
 
-    // Filter by tag (single)
     if (tagId) {
       where.tags = {
         some: { tagId }
       };
     }
 
-    // Filter by multiple tags
     if (tagIds && tagIds.length > 0) {
       where.tags = {
         some: { tagId: { in: tagIds } }
       };
     }
 
-    // Filter by author
     if (authorId) {
       where.authorId = authorId;
     }
 
-    // Filter by featured
     if (isFeatured !== undefined && isFeatured !== null) {
-      // Konversi ke boolean dengan aman
       where.isFeatured = String(isFeatured).toLowerCase() === 'true' || String(isFeatured) === '1';
       console.log('Filter by isFeatured:', where.isFeatured);
     }
 
 
-    // Filter by minimum views
     if (minViews !== undefined) {
       where.views = { gte: minViews };
     }
 
-    // Filter by date range
     if (startDate || endDate) {
       where.createdAt = {};
 
       if (startDate) {
-        // Jika format YYYY-MM-DD
         if (startDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
           const date = new Date(startDate);
-          date.setHours(0, 0, 0, 0); // Mulai dari jam 00:00:00
+          date.setHours(0, 0, 0, 0); 
           where.createdAt.gte = date;
         }
-        // Jika format ISO
         else {
           where.createdAt.gte = new Date(startDate);
         }
@@ -209,7 +190,7 @@ export class ArticlesService {
       if (endDate) {
         if (endDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
           const date = new Date(endDate);
-          date.setHours(23, 59, 59, 999); // Sampai jam 23:59:59
+          date.setHours(23, 59, 59, 999); 
           where.createdAt.lte = date;
         } else {
           where.createdAt.lte = new Date(endDate);
@@ -217,7 +198,6 @@ export class ArticlesService {
       }
     }
 
-    // Search
     if (search && search.trim() !== '') {
       where.OR = [
         { title: { contains: search, mode: 'insensitive' } },
@@ -226,8 +206,7 @@ export class ArticlesService {
       ];
     }
 
-    // Sorting
-    let orderBy: any = { createdAt: 'desc' }; // Default
+    let orderBy: any = { createdAt: 'desc' }; 
 
     if (sortBy && sortOrder) {
       if (sortBy === 'random') {
@@ -239,12 +218,10 @@ export class ArticlesService {
 
     console.log('Where condition:', JSON.stringify(where, null, 2));
 
-    // Get articles
     let articles;
     let total;
 
     if (sortBy === 'random') {
-      // Untuk random, ambil semua lalu acak
       articles = await this.prisma.article.findMany({
         where,
         include: {
@@ -254,14 +231,11 @@ export class ArticlesService {
         }
       });
 
-      // Acak array
       articles = this.shuffleArray(articles);
 
-      // Apply pagination manual
       total = articles.length;
       articles = articles.slice(skip, skip + limit);
     } else {
-      // Normal query with pagination
       [articles, total] = await Promise.all([
         this.prisma.article.findMany({
           where,
@@ -332,7 +306,6 @@ export class ArticlesService {
       throw new NotFoundException(`Article with ID ${id} not found`);
     }
 
-    // Increment views jika status PUBLISHED
     if (article.status === 'PUBLISHED') {
       await this.prisma.article.update({
         where: { id },
@@ -384,7 +357,6 @@ export class ArticlesService {
       throw new NotFoundException(`Article with slug ${slug} not found`);
     }
 
-    // Increment views jika status PUBLISHED
     if (article.status === 'PUBLISHED') {
       await this.prisma.article.update({
         where: { id: article.id },
@@ -402,7 +374,6 @@ export class ArticlesService {
   async update(id: string, updateArticleDto: UpdateArticleDto, userId: string, userRole: string) {
     const { tagIds, ...articleData } = updateArticleDto;
 
-    // Cek apakah article ada
     const existingArticle = await this.prisma.article.findUnique({
       where: { id },
       include: { tags: true }
@@ -412,15 +383,12 @@ export class ArticlesService {
       throw new NotFoundException(`Article with ID ${id} not found`);
     }
 
-    // Cek authorization: EDITOR hanya bisa update artikel sendiri
     if (userRole === 'EDITOR' && existingArticle.authorId !== userId) {
       throw new ForbiddenException('You can only update your own articles');
     }
 
-    // Siapkan data update
     const data: any = { ...articleData };
 
-    // Update slug jika title berubah
     if (articleData.title && articleData.title !== existingArticle.title) {
       const baseSlug = slugify(articleData.title);
       let slug = baseSlug;
@@ -436,14 +404,11 @@ export class ArticlesService {
       data.slug = slug;
     }
 
-    // Handle tags update
     if (tagIds) {
-      // Delete existing tags
       await this.prisma.articleTag.deleteMany({
         where: { articleId: id }
       });
 
-      // Create new tags
       if (tagIds.length > 0) {
         data.tags = {
           create: tagIds.map(tagId => ({
@@ -499,7 +464,6 @@ export class ArticlesService {
       throw new NotFoundException(`Article with ID ${id} not found`);
     }
 
-    // Cek authorization: EDITOR hanya bisa publish artikel sendiri
     if (userRole === 'EDITOR' && article.authorId !== userId) {
       throw new ForbiddenException('You can only publish your own articles');
     }
@@ -551,7 +515,6 @@ export class ArticlesService {
       throw new NotFoundException(`Article with ID ${id} not found`);
     }
 
-    // Cek authorization: EDITOR hanya bisa archive artikel sendiri
     if (userRole === 'EDITOR' && article.authorId !== userId) {
       throw new ForbiddenException('You can only archive your own articles');
     }
@@ -575,7 +538,6 @@ export class ArticlesService {
     console.log('Params:', { id, userId, userRole });
 
     try {
-      // Cek apakah article ada
       const article = await this.prisma.article.findUnique({
         where: { id },
         include: {
@@ -590,14 +552,11 @@ export class ArticlesService {
         throw new NotFoundException(`Article with ID ${id} not found`);
       }
 
-      // Hanya ADMIN yang bisa delete
       if (userRole !== 'ADMIN') {
         throw new ForbiddenException('Only admin can delete articles');
       }
 
-      // Gunakan transaction untuk menghapus relasi dan article
       await this.prisma.$transaction(async (prisma) => {
-        // Hapus tags terlebih dahulu
         if (article.tags && article.tags.length > 0) {
           console.log('Deleting tags...');
           await prisma.articleTag.deleteMany({
@@ -605,7 +564,6 @@ export class ArticlesService {
           });
         }
 
-        // Hapus SEO jika ada
         if (article.seo) {
           console.log('Deleting SEO...');
           await prisma.seoMeta.delete({
@@ -613,7 +571,6 @@ export class ArticlesService {
           });
         }
 
-        // Hapus article
         console.log('Deleting article...');
         await prisma.article.delete({
           where: { id }
@@ -635,7 +592,6 @@ export class ArticlesService {
         stack: error.stack
       });
 
-      // Throw dengan pesan yang lebih jelas
       if (error.code === 'P2025') {
         throw new NotFoundException('Article not found');
       }
@@ -700,7 +656,6 @@ export class ArticlesService {
       const total = await this.prisma.article.count({ where });
       console.log('Total count:', total);
 
-      // Format response
       const formattedArticles = articles.map(article => ({
         ...article,
         tags: article.tags.map((t: any) => t.tag)
@@ -783,7 +738,6 @@ export class ArticlesService {
       orderBy: { publishedAt: 'desc' }
     });
 
-    // Group by year-month
     const archive = {};
 
     articles.forEach(article => {

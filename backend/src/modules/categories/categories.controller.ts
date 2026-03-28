@@ -1,4 +1,3 @@
-// src/modules/categories/categories.controller.ts
 import { 
   Controller, 
   Get, 
@@ -21,35 +20,30 @@ import { Role } from '../../common/enums/role.enum';
 export class CategoriesController {
   constructor(private readonly categoriesService: CategoriesService) {}
 
-  // PUBLIC: Lihat semua kategori
   @Public()
   @Get()
   async findAll() {
     return this.categoriesService.findAll();
   }
 
-  // PUBLIC: Lihat detail kategori by ID
   @Public()
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.categoriesService.findOne(id);
   }
 
-  // PUBLIC: Lihat kategori by slug
   @Public()
   @Get('slug/:slug')
   async findBySlug(@Param('slug') slug: string) {
     return this.categoriesService.findBySlug(slug);
   }
 
-  // PUBLIC: Lihat statistik kategori
   @Public()
   @Get('stats/count')
   async getStats() {
     return this.categoriesService.getCategoriesWithArticleCount();
   }
 
-  // ADMIN/EDITOR: Buat kategori baru
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   @HttpCode(HttpStatus.CREATED)
@@ -57,7 +51,6 @@ export class CategoriesController {
     return this.categoriesService.create(createCategoryDto);
   }
 
-  // ADMIN/EDITOR: Update kategori
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   async update(
@@ -67,7 +60,6 @@ export class CategoriesController {
     return this.categoriesService.update(id, updateCategoryDto);
   }
 
-  // ADMIN ONLY: Hapus kategori
   @Delete(':id')
   @Roles(Role.ADMIN)
   async remove(@Param('id') id: string) {

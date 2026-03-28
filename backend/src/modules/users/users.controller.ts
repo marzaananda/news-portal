@@ -1,4 +1,3 @@
-// src/modules/users/users.controller.ts
 import { Controller, Put, Param, Body, Request, Get } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -9,7 +8,6 @@ import { UpdateRoleDto } from './dto/update-user.dto';
 export class UsersController {
   constructor(private prisma: PrismaService) {}
 
-  // Hanya ADMIN yang bisa mengubah role user lain
   @Put(':id/role')
   @Roles(Role.ADMIN)
   async updateUserRole(
@@ -17,7 +15,6 @@ export class UsersController {
     @Body('role') role: Role,
     @Request() req
   ) {
-    // Cek apakah user yang di-update ada
     const userToUpdate = await this.prisma.user.findUnique({
       where: { id }
     });
@@ -29,7 +26,6 @@ export class UsersController {
       };
     }
 
-    // Update role
     const updatedUser = await this.prisma.user.update({
       where: { id },
       data: { role },
@@ -50,7 +46,6 @@ export class UsersController {
     };
   }
 
-  // Lihat semua users (khusus admin)
   @Get()
   @Roles(Role.ADMIN)
   async getAllUsers() {

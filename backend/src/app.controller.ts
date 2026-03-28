@@ -1,4 +1,3 @@
-// src/app.controller.ts
 import { Controller, Get, Request } from '@nestjs/common';
 import { PrismaService } from './prisma/prisma.service';
 import { Public } from './common/decorators/public.decorator';
@@ -68,7 +67,6 @@ export class AppController {
 
   @Get('profile')
   async getProfile(@Request() req) {
-    // req.user sudah diisi oleh JWT Strategy
     const user = req.user;
     
     return {

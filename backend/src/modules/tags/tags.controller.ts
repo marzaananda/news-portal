@@ -22,28 +22,28 @@ import { Role } from '../../common/enums/role.enum';
 export class TagsController {
   constructor(private readonly tagsService: TagsService) {}
 
-  // PUBLIC: Lihat semua tags
+
   @Public()
   @Get()
   async findAll() {
     return this.tagsService.findAll();
   }
 
-  // PUBLIC: Lihat detail tag by ID
+
   @Public()
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.tagsService.findOne(id);
   }
 
-  // PUBLIC: Lihat tag by slug
+
   @Public()
   @Get('slug/:slug')
   async findBySlug(@Param('slug') slug: string) {
     return this.tagsService.findBySlug(slug);
   }
 
-  // PUBLIC: Lihat popular tags
+
   @Public()
   @Get('stats/popular')
   async getPopularTags(@Query('limit') limit?: string) {
@@ -51,7 +51,7 @@ export class TagsController {
     return this.tagsService.getPopularTags(take);
   }
 
-  // ADMIN/EDITOR: Buat tag baru
+
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   @HttpCode(HttpStatus.CREATED)
@@ -59,7 +59,7 @@ export class TagsController {
     return this.tagsService.create(createTagDto);
   }
 
-  // ADMIN/EDITOR: Update tag
+
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   async update(
@@ -69,7 +69,7 @@ export class TagsController {
     return this.tagsService.update(id, updateTagDto);
   }
 
-  // ADMIN ONLY: Hapus tag
+
   @Delete(':id')
   @Roles(Role.ADMIN)
   async remove(@Param('id') id: string) {

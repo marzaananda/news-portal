@@ -1,4 +1,3 @@
-// src/modules/categories/categories.service.ts
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -12,10 +11,8 @@ export class CategoriesService {
   async create(createCategoryDto: CreateCategoryDto) {
     const { name, description } = createCategoryDto;
     
-    // Buat slug dari name
     const slug = slugify(name);
     
-    // Cek apakah category dengan slug yang sama sudah ada
     const existingCategory = await this.prisma.category.findUnique({
       where: { slug }
     });
@@ -24,7 +21,6 @@ export class CategoriesService {
       throw new ConflictException('Category with this name already exists');
     }
 
-    // Buat category baru
     const category = await this.prisma.category.create({
       data: {
         name,
@@ -71,7 +67,7 @@ export class CategoriesService {
             status: true,
             createdAt: true
           },
-          take: 10, // Ambil 10 artikel terbaru
+          take: 10, 
           orderBy: {
             createdAt: 'desc'
           }
@@ -138,16 +134,13 @@ export class CategoriesService {
   async update(id: string, updateCategoryDto: UpdateCategoryDto) {
     const { name, description } = updateCategoryDto;
     
-    // Cek apakah category ada
     await this.findOne(id);
 
-    // Siapkan data update
     const data: any = {};
     if (name) {
       data.name = name;
       data.slug = slugify(name);
       
-      // Cek apakah slug baru sudah dipakai category lain
       const existingCategory = await this.prisma.category.findUnique({
         where: { slug: data.slug }
       });
@@ -171,10 +164,8 @@ export class CategoriesService {
   }
 
   async remove(id: string) {
-    // Cek apakah category ada
     await this.findOne(id);
 
-    // Cek apakah category masih memiliki artikel
     const categoryWithArticles = await this.prisma.category.findUnique({
       where: { id },
       include: {

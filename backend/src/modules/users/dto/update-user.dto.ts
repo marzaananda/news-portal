@@ -1,4 +1,3 @@
-// src/modules/users/dto/update-role.dto.ts
 import { IsEnum, IsUUID } from 'class-validator';
 import { Role } from '../../../common/enums/role.enum';
 

@@ -1,4 +1,3 @@
-// src/modules/comments/dto/create-comment.dto.ts
 import { IsString, IsNotEmpty, IsUUID, IsOptional, MinLength, MaxLength } from 'class-validator';
 
 export class CreateCommentDto {
@@ -10,5 +9,5 @@ export class CreateCommentDto {
 
   @IsUUID()
   @IsOptional()
-  parentId?: string; // Untuk reply ke komentar lain
+  parentId?: string; 
 }

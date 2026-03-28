@@ -16,7 +16,6 @@ export class AuthService {
   async register(registerDto: RegisterDto) {
     const { email, password, name, avatar } = registerDto;
 
-    // Cek apakah email sudah terdaftar
     const existingUser = await this.prisma.user.findUnique({
       where: { email },
     });
@@ -25,17 +24,15 @@ export class AuthService {
       throw new ConflictException('Email already registered');
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Buat user baru (default role = 'USER')
     const user = await this.prisma.user.create({
       data: {
         email,
         password: hashedPassword,
         name,
         avatar,
-        role: 'USER', // Default role
+        role: 'USER',
       },
       select: {
         id: true,
@@ -47,7 +44,6 @@ export class AuthService {
       },
     });
 
-    // Generate token
     const token = this.generateToken(user);
 
     return {
@@ -59,7 +55,6 @@ export class AuthService {
   async login(loginDto: LoginDto) {
     const { email, password } = loginDto;
 
-    // Cari user by email
     const user = await this.prisma.user.findUnique({
       where: { email },
     });
@@ -68,22 +63,18 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Cek password
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Cek apakah user aktif
     if (!user.isActive) {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    // Generate token
     const token = this.generateToken(user);
 
-    // Remove password from response
     const { password: _, ...userWithoutPassword } = user;
 
     return {

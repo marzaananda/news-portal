@@ -1,4 +1,4 @@
-// src/modules/tags/tags.service.ts
+
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateTagDto } from './dto/create-tag.dto';
@@ -12,10 +12,10 @@ export class TagsService {
   async create(createTagDto: CreateTagDto) {
     const { name } = createTagDto;
     
-    // Buat slug dari name
+    
     const slug = slugify(name);
     
-    // Cek apakah tag dengan slug yang sama sudah ada
+    
     const existingTag = await this.prisma.tag.findUnique({
       where: { slug }
     });
@@ -24,7 +24,7 @@ export class TagsService {
       throw new ConflictException('Tag with this name already exists');
     }
 
-    // Buat tag baru
+    
     const tag = await this.prisma.tag.create({
       data: {
         name,
@@ -51,7 +51,7 @@ export class TagsService {
       }
     });
 
-    // Transform data untuk memudahkan frontend
+    
     const formattedTags = tags.map(tag => ({
       id: tag.id,
       name: tag.name,
@@ -115,7 +115,7 @@ export class TagsService {
       throw new NotFoundException(`Tag with ID ${id} not found`);
     }
 
-    // Transform articles
+    
     const articles = tag.articles.map(at => at.article);
 
     return {
@@ -196,16 +196,16 @@ export class TagsService {
   async update(id: string, updateTagDto: UpdateTagDto) {
     const { name } = updateTagDto;
     
-    // Cek apakah tag ada
+    
     await this.findOne(id);
 
-    // Siapkan data update
+    
     const data: any = {};
     if (name) {
       data.name = name;
       data.slug = slugify(name);
       
-      // Cek apakah slug baru sudah dipakai tag lain
+      
       const existingTag = await this.prisma.tag.findUnique({
         where: { slug: data.slug }
       });
@@ -228,10 +228,10 @@ export class TagsService {
   }
 
   async remove(id: string) {
-    // Cek apakah tag ada
+    
     await this.findOne(id);
 
-    // Cek apakah tag masih digunakan di artikel
+    
     const tagWithArticles = await this.prisma.tag.findUnique({
       where: { id },
       include: {

@@ -1,4 +1,3 @@
-// src/modules/test-role/test-role.controller.ts (update)
 import { Controller, Get, Post, Put, Delete } from '@nestjs/common';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
@@ -18,7 +17,7 @@ export class TestRoleController {
     };
   }
 
-  // ========== PROTECTED ENDPOINTS (Butuh token, role apapun) ==========
+  // ========== PROTECTED ENDPOINTS  ==========
   @Get('protected')
   testProtected() {
     return {

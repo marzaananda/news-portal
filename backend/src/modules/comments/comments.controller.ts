@@ -1,4 +1,3 @@
-// src/modules/comments/comments.controller.ts
 import { 
   Controller, 
   Get, 
@@ -24,7 +23,6 @@ import { Role } from '../../common/enums/role.enum';
 export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
-  // PUBLIC: Lihat komentar artikel
   @Public()
   @Get('articles/:articleId/comments')
   async getArticleComments(
@@ -35,14 +33,12 @@ export class CommentsController {
     return this.commentsService.findByArticle(articleId, page, limit);
   }
 
-  // PUBLIC: Lihat detail komentar
   @Public()
   @Get('comments/:id')
   async findOne(@Param('id') id: string) {
     return this.commentsService.findOne(id);
   }
 
-  // USER: Buat komentar baru
   @Post('articles/:articleId/comments')
   @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
@@ -54,7 +50,6 @@ export class CommentsController {
     return this.commentsService.create(articleId, req.user.id, createCommentDto);
   }
 
-  // USER: Update komentar sendiri
   @Put('comments/:id')
   @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
   async update(
@@ -65,21 +60,18 @@ export class CommentsController {
     return this.commentsService.update(id, req.user.id, req.user.role, updateCommentDto);
   }
 
-  // ADMIN/EDITOR: Hapus komentar
   @Delete('comments/:id')
   @Roles(Role.ADMIN, Role.EDITOR)
   async remove(@Param('id') id: string, @Request() req) {
     return this.commentsService.remove(id, req.user.id, req.user.role);
   }
 
-  // USER: Hapus komentar sendiri
   @Delete('my/comments/:id')
   @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
   async removeMyComment(@Param('id') id: string, @Request() req) {
     return this.commentsService.remove(id, req.user.id, req.user.role);
   }
 
-  // ADMIN/EDITOR: Moderasi komentar
   @Patch('comments/:id/moderate')
   @Roles(Role.ADMIN, Role.EDITOR)
   async moderate(
@@ -90,7 +82,6 @@ export class CommentsController {
     return this.commentsService.moderate(id, isApproved, req.user.role);
   }
 
-  // PUBLIC: Hitung komentar artikel
   @Public()
   @Get('articles/:articleId/comments/count')
   async getCommentCount(@Param('articleId') articleId: string) {

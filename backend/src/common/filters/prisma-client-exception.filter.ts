@@ -1,4 +1,3 @@
-// src/common/filters/prisma-client-exception.filter.ts
 import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 

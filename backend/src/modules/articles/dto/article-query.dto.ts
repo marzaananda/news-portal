@@ -1,4 +1,3 @@
-// src/modules/articles/dto/article-query.dto.ts
 import { 
   IsOptional, 
   IsString, 
@@ -105,7 +104,7 @@ export class ArticleQueryDto {
   @IsIn(['asc', 'desc'])
   sortOrder?: 'asc' | 'desc' = 'desc';
 
-  // MINIMUM VIEWS (untuk trending)
+  // MINIMUM VIEWS 
   @IsOptional()
   @Type(() => Number)
   @IsInt()

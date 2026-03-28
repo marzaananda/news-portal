@@ -1,4 +1,3 @@
-// src/modules/tags/dto/create-tag.dto.ts
 import { IsString, IsNotEmpty, MaxLength } from 'class-validator';
 
 export class CreateTagDto {

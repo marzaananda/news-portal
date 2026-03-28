@@ -1,4 +1,3 @@
-// src/modules/articles/articles.controller.ts
 import { 
   Controller, 
   Get, 
@@ -12,9 +11,9 @@ import {
   HttpCode,
   HttpStatus,
   Patch,
-  NotFoundException,     // <-- TAMBAHKAN
-  ForbiddenException,     // <-- TAMBAHKAN
-  BadRequestException     // <-- TAMBAHKAN
+  NotFoundException,     
+  ForbiddenException,     
+  BadRequestException     
 } from '@nestjs/common';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -26,9 +25,7 @@ import { Role } from '../../common/enums/role.enum';
 
 @Controller('articles')
 export class ArticlesController {
-  constructor(private readonly articlesService: ArticlesService) {}  // <-- HANYA ini
-
-  // PUBLIC: Lihat semua artikel (hanya yang PUBLISHED)
+  constructor(private readonly articlesService: ArticlesService) {} 
   @Public()
   @Get()
   async findAll(@Query() query: ArticleQueryDto) {
@@ -36,29 +33,25 @@ export class ArticlesController {
     return this.articlesService.findAll(query);
   }
 
-  // PUBLIC: Lihat artikel by ID
   @Public()
   @Get(':id')
   async findOne(@Param('id') id: string) {
     return this.articlesService.findOne(id);
   }
 
-  // PUBLIC: Lihat artikel by slug
   @Public()
   @Get('slug/:slug')
   async findBySlug(@Param('slug') slug: string) {
     return this.articlesService.findBySlug(slug);
   }
 
-  // ADMIN/EDITOR: Lihat semua artikel (termasuk DRAFT)
   @Get('admin/all')
   @Roles(Role.ADMIN, Role.EDITOR)
   async findAllAdmin(@Query() query: ArticleQueryDto) {
     return this.articlesService.findAll(query);
   }
 
-  // EDITOR: Lihat artikel saya sendiri
-// src/modules/articles/articles.controller.ts
+
 
 @Get('my/articles')
 @Roles(Role.EDITOR)
@@ -76,7 +69,6 @@ async getMyArticles(
   return this.articlesService.getMyArticles(req.user.id, query);
 }
 
-  // ADMIN/EDITOR: Buat artikel baru
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
   @HttpCode(HttpStatus.CREATED)
@@ -87,7 +79,6 @@ async getMyArticles(
     return this.articlesService.create(createArticleDto, req.user.id);
   }
 
-  // ADMIN/EDITOR: Update artikel
   @Put(':id')
   @Roles(Role.ADMIN, Role.EDITOR)
   async update(
@@ -103,7 +94,6 @@ async getMyArticles(
     );
   }
 
-  // ADMIN/EDITOR: Publish artikel
   @Patch(':id/publish')
   @Roles(Role.ADMIN, Role.EDITOR)
   async publish(
@@ -113,7 +103,6 @@ async getMyArticles(
     return this.articlesService.publish(id, req.user.id, req.user.role);
   }
 
-  // ADMIN/EDITOR: Archive artikel
   @Patch(':id/archive')
   @Roles(Role.ADMIN, Role.EDITOR)
   async archive(
@@ -123,7 +112,6 @@ async getMyArticles(
     return this.articlesService.archive(id, req.user.id, req.user.role);
   }
 
-  // ADMIN ONLY: Hapus artikel
   @Delete(':id')
   @Roles(Role.ADMIN)
   async remove(

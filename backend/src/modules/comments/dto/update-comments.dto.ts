@@ -1,4 +1,3 @@
-// src/modules/comments/dto/update-comment.dto.ts
 import { PartialType } from '@nestjs/mapped-types';
 import { CreateCommentDto } from './create-comments.dto';
 import { IsNotEmpty, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';

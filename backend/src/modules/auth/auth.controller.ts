@@ -1,4 +1,3 @@
-// src/modules/auth/auth.controller.ts
 import { Controller, Post, Body, HttpCode, HttpStatus, Request, UseGuards, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
@@ -22,14 +21,10 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
-  // TAMBAHKAN ENDPOINT LOGOUT
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Request() req) {
-    // Di JWT stateless, sebenarnya tidak ada operasi di server
-    // Tapi kita bisa kasih response sukses dan frontend akan hapus token
     
-    // Opsional: Log aktivitas logout
     console.log(`User ${req.user.id} logged out at ${new Date().toISOString()}`);
     
     return {
@@ -39,7 +34,6 @@ export class AuthController {
     };
   }
 
-  // TAMBAHKAN ENDPOINT UNTUK CEK TOKEN VALID
   @Get('check-token')
   async checkToken(@Request() req) {
     return {
