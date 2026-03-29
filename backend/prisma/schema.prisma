@@ -40,6 +40,7 @@ model User {
   updatedAt DateTime @updatedAt
   
   comments Comment[]
+  likes Like[]
 
   articles  Article[]
 }
@@ -66,6 +67,7 @@ model Article {
   updatedAt     DateTime  @updatedAt
 
   comments Comment[]
+  likes Like[]
 
   tags          ArticleTag[]
   seo           SeoMeta?
@@ -106,4 +108,17 @@ model SeoMeta {
   metaKeywords    String?
 
   article Article @relation(fields: [articleId], references: [id])
+}
+model Like {
+  id        String   @id @default(uuid())
+  articleId String
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([articleId, userId])  // Mencegah like ganda
+  @@index([articleId])
+  @@index([userId])
+  @@map("likes")
 }

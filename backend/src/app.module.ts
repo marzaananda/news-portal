@@ -14,6 +14,7 @@ import { CommentsModule } from './modules/comments/comments.module';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { LikesModule } from './modules/likes/likes.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { RolesGuard } from './common/guards/roles.guard';
     CommentsModule,
     ArticlesModule,
     TestRoleModule,
+    LikesModule
   ],
   controllers: [AppController],
   providers: [
