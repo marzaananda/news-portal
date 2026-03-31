@@ -5,22 +5,22 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url       = env("DATABASE_URL")
-  
+  url      = env("DATABASE_URL")
 }
+
 model Comment {
-  id        String   @id @default(uuid())
-  content   String   @db.Text
-  articleId String
-  article   Article  @relation(fields: [articleId], references: [id], onDelete:Cascade)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete:Cascade)
-  parentId  String?  // Untuk reply ke komentar lain
-  parent    Comment? @relation("CommentReplies", fields: [parentId], references: [id])
-  replies   Comment[] @relation("CommentReplies")
-  isApproved Boolean @default(true)  // Untuk moderasi
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String    @id @default(uuid())
+  content    String    @db.Text
+  articleId  String
+  article    Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId   String? // Untuk reply ke komentar lain
+  parent     Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies    Comment[] @relation("CommentReplies")
+  isApproved Boolean   @default(true) // Untuk moderasi
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([articleId])
   @@index([userId])
@@ -38,54 +38,54 @@ model User {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
-  comments Comment[]
-  likes Like[]
 
-  articles  Article[]
+  comments Comment[]
+  likes    Like[]
+
+  articles Article[]
 }
 
 model Article {
-  id            String    @id @default(uuid())
+  id            String  @id @default(uuid())
   title         String
-  slug          String    @unique
+  slug          String  @unique
   content       String
   excerpt       String
   status        String
   featuredImage String?
-  views         Int       @default(0)
-  isFeatured    Boolean   @default(false)
+  views         Int     @default(0)
+  isFeatured    Boolean @default(false)
 
-  authorId      String
-  author        User      @relation(fields: [authorId], references: [id])
+  authorId String
+  author   User   @relation(fields: [authorId], references: [id])
 
-  categoryId    String
-  category      Category  @relation(fields: [categoryId], references: [id])
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
 
-  publishedAt   DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   comments Comment[]
-  likes Like[]
+  likes    Like[]
 
-  tags          ArticleTag[]
-  seo           SeoMeta?
+  tags ArticleTag[]
+  seo  SeoMeta?
 }
 
 model Category {
-  id          String    @id @default(uuid())
+  id          String  @id @default(uuid())
   name        String
-  slug        String    @unique
+  slug        String  @unique
   description String?
 
-  articles    Article[]
+  articles Article[]
 }
 
 model Tag {
-  id      String       @id @default(uuid())
-  name    String
-  slug    String       @unique
+  id   String @id @default(uuid())
+  name String
+  slug String @unique
 
   articles ArticleTag[]
 }
@@ -94,8 +94,8 @@ model ArticleTag {
   articleId String
   tagId     String
 
-  article   Article @relation(fields: [articleId], references: [id])
-  tag       Tag     @relation(fields: [tagId], references: [id])
+  article Article @relation(fields: [articleId], references: [id])
+  tag     Tag     @relation(fields: [tagId], references: [id])
 
   @@id([articleId, tagId])
 }
@@ -106,9 +106,11 @@ model SeoMeta {
   metaTitle       String?
   metaDescription String?
   metaKeywords    String?
+  article         Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
 
-  article Article @relation(fields: [articleId], references: [id])
+  @@map("seo_meta")
 }
+
 model Like {
   id        String   @id @default(uuid())
   articleId String
@@ -117,7 +119,7 @@ model Like {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  @@unique([articleId, userId])  // Mencegah like ganda
+  @@unique([articleId, userId]) // Mencegah like ganda
   @@index([articleId])
   @@index([userId])
   @@map("likes")
