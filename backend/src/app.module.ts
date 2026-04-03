@@ -16,6 +16,7 @@ import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LikesModule } from './modules/likes/likes.module';
 import { SeoModule } from './modules/seo/seo.module';
+import { UploadModule } from './modules/upload/upload.module';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { SeoModule } from './modules/seo/seo.module';
     ArticlesModule,
     TestRoleModule,
     LikesModule,
-    SeoModule
+    SeoModule,
+    UploadModule
   ],
   controllers: [AppController],
   providers: [
