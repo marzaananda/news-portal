@@ -119,7 +119,7 @@ model Like {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
-  @@unique([articleId, userId]) // Mencegah like ganda
+  @@unique([articleId, userId]) 
   @@index([articleId])
   @@index([userId])
   @@map("likes")
