@@ -57,4 +57,26 @@ export class UploadController {
     }
     return this.uploadService.uploadAvatar(file, req.user.id);
   }
+  // src/modules/upload/upload.controller.ts (tambahkan)
+@Post('avatar/me')
+@Roles(Role.USER, Role.EDITOR, Role.ADMIN)
+@UseInterceptors(
+  FileInterceptor('avatar', {
+    storage: storageConfig,
+    fileFilter: fileFilter,
+    limits: limits,
+  })
+)
+async uploadMyAvatar(
+  @UploadedFile() file: Express.Multer.File,
+  @Request() req,
+) {
+  console.log('=== UPLOAD MY AVATAR ===');
+  
+  if (!file) {
+    throw new BadRequestException('No file uploaded');
+  }
+  
+  return this.uploadService.uploadAvatar(file, req.user.id);
+}
 }

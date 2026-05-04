@@ -1,5 +1,5 @@
 // src/modules/auth/dto/register.dto.ts
-import { IsEmail, IsString, MinLength, IsOptional } from 'class-validator';
+import { IsEmail, IsString, MinLength, IsOptional, IsUrl } from 'class-validator';
 
 export class RegisterDto {
   @IsString()
@@ -15,5 +15,5 @@ export class RegisterDto {
 
   @IsString()
   @IsOptional()
-  avatar?: string;
+  avatar?: string;  // URL avatar (opsional, bisa diisi nanti)
 }

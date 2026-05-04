@@ -28,7 +28,6 @@ export class AuthService {
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Buat user baru (default role = 'USER')
     const user = await this.prisma.user.create({
       data: {
         email,
