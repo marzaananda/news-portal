@@ -8,15 +8,17 @@ import { UsersModule } from './modules/users/users.module';
 import { CategoriesModule } from './modules/categories/categories.module';
 import { TagsModule } from './modules/tags/tags.module';
 import { ArticlesModule } from './modules/articles/articles.module';
-import { TestRoleModule } from './modules/test-role/test-role.module';
-import { AppController } from './app.controller';
 import { CommentsModule } from './modules/comments/comments.module';
-import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
-import { JwtAuthGuard } from './common/guards/jwt.guard';
-import { RolesGuard } from './common/guards/roles.guard';
 import { LikesModule } from './modules/likes/likes.module';
 import { SeoModule } from './modules/seo/seo.module';
 import { UploadModule } from './modules/upload/upload.module';
+import { TestRoleModule } from './modules/test-role/test-role.module';
+import { AppController } from './app.controller';
+import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
+import { JwtAuthGuard } from './common/guards/jwt.guard';
+import { RolesGuard } from './common/guards/roles.guard';
+import { RateLimitGuard } from './common/guards/rate-limit.guard';
+import { ReportModule } from './modules/report/report.module';
 
 @Module({
   imports: [
@@ -26,12 +28,13 @@ import { UploadModule } from './modules/upload/upload.module';
     UsersModule,
     CategoriesModule,
     TagsModule,
-    CommentsModule,
     ArticlesModule,
-    TestRoleModule,
+    CommentsModule,
     LikesModule,
     SeoModule,
-    UploadModule
+    UploadModule,
+    ReportModule,
+    TestRoleModule,
   ],
   controllers: [AppController],
   providers: [
@@ -46,6 +49,10 @@ import { UploadModule } from './modules/upload/upload.module';
     {
       provide: APP_GUARD,
       useClass: RolesGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RateLimitGuard, // Custom rate limit
     },
   ],
 })

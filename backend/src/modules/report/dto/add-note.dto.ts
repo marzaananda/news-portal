@@ -1,0 +1,8 @@
+// src/modules/report/dto/add-note.dto.ts
+import { IsString, IsNotEmpty } from 'class-validator';
+
+export class AddNoteDto {
+  @IsString()
+  @IsNotEmpty()
+  note: string;
+}
