@@ -19,6 +19,7 @@ import { JwtAuthGuard } from './common/guards/jwt.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { RateLimitGuard } from './common/guards/rate-limit.guard';
 import { ReportModule } from './modules/report/report.module';
+import { PolicyModule } from './modules/policy/policy.module';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { ReportModule } from './modules/report/report.module';
     UploadModule,
     ReportModule,
     TestRoleModule,
+    PolicyModule
   ],
   controllers: [AppController],
   providers: [

@@ -1,0 +1,333 @@
+{
+  "appName": "News Portal Backend API",
+  "version": "1.0.0",
+  "lastUpdated": "2026-05-14",
+  "policies": {
+    "privacyPolicy": {
+      "intro": "This Privacy Policy explains how our News Portal Backend API collects, uses, and protects your personal data when you use our platform.",
+      "dataCollected": {
+        "automatically": [
+          {
+            "type": "IP Address",
+            "purpose": "Security, fraud detection, and location approximation",
+            "retention": "90 days"
+          },
+          {
+            "type": "Device Information",
+            "purpose": "Analytics and optimization",
+            "retention": "30 days"
+          },
+          {
+            "type": "Browser Type & Version",
+            "purpose": "User experience optimization",
+            "retention": "30 days"
+          },
+          {
+            "type": "Pages Visited & Time Spent",
+            "purpose": "Content improvement and analytics",
+            "retention": "30 days"
+          },
+          {
+            "type": "Referring URL",
+            "purpose": "Traffic source analysis",
+            "retention": "30 days"
+          }
+        ],
+        "providedByUser": [
+          {
+            "type": "Name",
+            "purpose": "User identification and personalization",
+            "isRequired": true
+          },
+          {
+            "type": "Email Address",
+            "purpose": "Account management and notifications",
+            "isRequired": true
+          },
+          {
+            "type": "Avatar/Profile Picture",
+            "purpose": "Profile personalization",
+            "isRequired": false
+          },
+          {
+            "type": "Comments",
+            "purpose": "Public discussion and engagement",
+            "isRequired": false
+          },
+          {
+            "type": "Likes",
+            "purpose": "Content preference tracking",
+            "isRequired": false
+          }
+        ]
+      },
+      "cookies": {
+        "essential": [
+          "Authentication tokens",
+          "Session management"
+        ],
+        "analytics": [
+          "Page visit tracking",
+          "User behavior analysis"
+        ],
+        "preferences": [
+          "Language settings",
+          "Theme preferences"
+        ],
+        "consentRequired": true,
+        "cookieLifetime": "30 days"
+      },
+      "dataUsage": {
+        "purposes": [
+          "Provide and maintain the service",
+          "Notify about changes to our service",
+          "Allow participation in interactive features",
+          "Provide customer support",
+          "Gather analysis or valuable information",
+          "Monitor usage of the service",
+          "Detect, prevent, and address technical issues"
+        ],
+        "thirdPartySharing": {
+          "enabled": false,
+          "exceptions": [
+            {
+              "service": "Cloud Storage Provider",
+              "purpose": "Image hosting",
+              "dataShared": "Uploaded images"
+            },
+            {
+              "service": "Analytics Provider",
+              "purpose": "Performance monitoring",
+              "dataShared": "Anonymous usage data"
+            }
+          ]
+        }
+      },
+      "userRights": {
+        "access": "Request copy of your personal data",
+        "rectification": "Correct inaccurate data",
+        "deletion": "Request deletion of your account and data",
+        "restrict": "Limit how we use your data",
+        "portability": "Receive your data in machine-readable format",
+        "object": "Object to certain data processing"
+      },
+      "dataSecurity": {
+        "encryption": "AES-256 for stored data, TLS 1.2+ for transmission",
+        "accessControl": "Role-based access control (RBAC)",
+        "backup": "Daily automated backups",
+        "breachProtocol": "Notification within 72 hours of detection"
+      },
+      "childrenPrivacy": {
+        "restricted": true,
+        "ageLimit": 13,
+        "note": "We do not knowingly collect data from children under 13"
+      },
+      "internationalTransfer": {
+        "enabled": false,
+        "dataLocation": "Indonesia only"
+      },
+      "policyChanges": {
+        "notificationMethod": "Email and in-app notification",
+        "noticePeriod": "14 days before major changes"
+      },
+      "contactInfo": {
+        "email": "privacy@yournewsportal.com",
+        "responseTime": "Within 7 business days"
+      }
+    },
+    "termsOfService": {
+      "intro": "These Terms of Service govern your use of our News Portal Backend API platform. By registering or using our service, you agree to these terms.",
+      "accountRegistration": {
+        "requirements": [
+          "Must be at least 13 years old",
+          "Provide accurate and complete information",
+          "Maintain the security of your account credentials",
+          "Accept responsibility for all activities under your account"
+        ],
+        "prohibitedAccounts": [
+          "Multiple accounts per person",
+          "Bot or automated accounts",
+          "Impersonation of others"
+        ]
+      },
+      "userConduct": {
+        "allowed": [
+          "Reading and sharing articles",
+          "Posting constructive comments",
+          "Liking content",
+          "Reporting violations"
+        ],
+        "prohibited": [
+          {
+            "category": "Illegal Content",
+            "examples": [
+              "Promoting violence or illegal activities",
+              "Posting child exploitation material",
+              "Sharing pirated content"
+            ],
+            "action": "Immediate ban + report to authorities"
+          },
+          {
+            "category": "Harassment & Hate Speech",
+            "examples": [
+              "Personal attacks or threats",
+              "Discrimination based on race, religion, gender, etc.",
+              "Bullying or intimidation"
+            ],
+            "action": "Warning → Temporary ban → Permanent ban"
+          },
+          {
+            "category": "Spam & Manipulation",
+            "examples": [
+              "Repetitive or irrelevant comments",
+              "Fake engagement (bots)",
+              "Promotional content without permission"
+            ],
+            "action": "Content removal + warning"
+          },
+          {
+            "category": "Impersonation",
+            "examples": [
+              "Pretending to be another user",
+              "Fake celebrity or official accounts",
+              "Misleading identity"
+            ],
+            "action": "Account suspension + investigation"
+          },
+          {
+            "category": "Privacy Violations",
+            "examples": [
+              "Sharing others' personal information (doxxing)",
+              "Posting private conversations without consent"
+            ],
+            "action": "Immediate ban"
+          },
+          {
+            "category": "Technical Abuse",
+            "examples": [
+              "Attempting to hack or bypass security",
+              "Uploading malicious files",
+              "Excessive API requests (rate limiting)"
+            ],
+            "action": "IP ban + legal action if severe"
+          }
+        ]
+      },
+      "contentGuidelines": {
+        "articleComments": {
+          "allowed": "Constructive discussion, questions, opinions",
+          "disallowed": "Hate speech, spam, harassment, off-topic promotion",
+          "moderation": "Admin review + user reporting system"
+        },
+        "reportingSystem": {
+          "howToReport": "Use report button on content",
+          "responseTime": "Within 24 hours for urgent reports",
+          "confidentiality": "Reporter identity is protected"
+        }
+      },
+      "intellectualProperty": {
+        "platformContent": {
+          "owner": "News Portal Operator",
+          "usageRights": "Personal, non-commercial use only",
+          "prohibited": "Copying, redistributing, or selling content without permission"
+        },
+        "userContent": {
+          "ownership": "User retains ownership of their comments",
+          "licenseToPlatform": "Non-exclusive, worldwide, royalty-free license to display and distribute",
+          "removalRights": "Platform may remove content that violates terms"
+        }
+      },
+      "moderationActions": {
+        "warning": "Notification of violation",
+        "contentRemoval": "Delete specific post or comment",
+        "temporaryBan": "1-30 day account suspension based on severity",
+        "permanentBan": "Account termination and IP ban",
+        "legalReferral": "Report to authorities for serious violations",
+        "appealProcess": "Email appeal@yournewsportal.com within 14 days"
+      },
+      "limitationOfLiability": {
+        "disclaimer": "News content is for informational purposes only",
+        "noWarranty": "Platform provided 'as is' without warranties",
+        "liabilityCap": "Limited to amount paid (if any) or $100",
+        "exclusions": [
+          "User-generated content accuracy",
+          "Third-party links",
+          "Service interruptions"
+        ]
+      },
+      "indemnification": "Users agree to indemnify platform against claims from their violation of terms",
+      "termination": {
+        "byUser": "Can delete account at any time",
+        "byPlatform": "May suspend/terminate for terms violation without notice",
+        "effect": "Loss of access to content and data"
+      },
+      "governingLaw": {
+        "jurisdiction": "Indonesia",
+        "disputeResolution": "Mediation → Binding arbitration → Court"
+      },
+      "serviceChanges": {
+        "notice": "7 days notice for major changes",
+        "acceptance": "Continued use after changes = acceptance"
+      },
+      "contactInfo": {
+        "support": "support@yournewsportal.com",
+        "legal": "legal@yournewsportal.com",
+        "abuse": "abuse@yournewsportal.com"
+      }
+    },
+    "reportCategories": [
+      {
+        "name": "HARASSMENT",
+        "description": "Bullying, threats, or hate speech"
+      },
+      {
+        "name": "SPAM",
+        "description": "Unsolicited commercial content or repetitive posts"
+      },
+      {
+        "name": "ILLEGAL_CONTENT",
+        "description": "Content that violates laws or regulations"
+      },
+      {
+        "name": "INAPPROPRIATE",
+        "description": "Adult content, violence, or disturbing material"
+      },
+      {
+        "name": "MISINFORMATION",
+        "description": "False or misleading information"
+      },
+      {
+        "name": "IMPERSONATION",
+        "description": "Pretending to be someone else"
+      },
+      {
+        "name": "PRIVACY_VIOLATION",
+        "description": "Sharing personal information without consent"
+      },
+      {
+        "name": "INTELLECTUAL_PROPERTY",
+        "description": "Copyright or trademark infringement"
+      },
+      {
+        "name": "BUG_REPORT",
+        "description": "Technical issues or platform bugs"
+      },
+      {
+        "name": "OTHER",
+        "description": "Other violations not covered above"
+      }
+    ],
+    "dataRetentionSchedule": {
+      "activeAccounts": "Until account deletion",
+      "deletedAccounts": "30 days (grace period) then permanent deletion",
+      "logsAndIPs": "90 days",
+      "reports": "2 years",
+      "bannedAccounts": "1 year minimum"
+    },
+    "acceptance": {
+      "userAction": "Registering an account constitutes acceptance",
+      "bindingEffect": "Terms are legally binding",
+      "updates": "Continued use = acceptance of changes"
+    }
+  }
+}
