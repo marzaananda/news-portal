@@ -33,11 +33,17 @@ model Comment {
 model User {
   id        String   @id @default(uuid())
   name      String
+  username  String?   @unique  // <-- TAMBAHKAN INI (contoh: @john_doe)
   email     String   @unique
   password  String
   role      String
   avatar    String?
+  bio       String?  // <-- TAMBAHKAN INI (bio/profile description)
+  location  String?  // <-- TAMBAHKAN INI (opsional)
+  website   String?  // <-- TAMBAHKAN INI (opsional)
   isActive  Boolean  @default(true)
+  isOnline  Boolean  @default(false)
+  lastSeen  DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 

@@ -14,15 +14,25 @@ export class AuthService {
   ) {}
 
   async register(registerDto: RegisterDto) {
-    const { email, password, name, avatar } = registerDto;
+    const { email, password, name, username, avatar, bio, location, website } = registerDto;
 
-    // Cek apakah email sudah terdaftar
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email },
+    // Cek apakah email atau username sudah terdaftar
+    const existingUser = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email },
+          { username }
+        ]
+      }
     });
 
     if (existingUser) {
-      throw new ConflictException('Email already registered');
+      if (existingUser.email === email) {
+        throw new ConflictException('Email already registered');
+      }
+      if (existingUser.username === username) {
+        throw new ConflictException('Username already taken');
+      }
     }
 
     // Hash password
@@ -33,15 +43,25 @@ export class AuthService {
         email,
         password: hashedPassword,
         name,
-        avatar,
-        role: 'USER', // Default role
+        username,  // ← TAMBAHKAN
+        avatar: avatar || null,
+        bio: bio || null,      // ← TAMBAHKAN
+        location: location || null,  // ← TAMBAHKAN
+        website: website || null,    // ← TAMBAHKAN
+        role: 'USER',
+        isOnline: true,  // ← SET ONLINE SAAT REGISTER
       },
       select: {
         id: true,
         email: true,
         name: true,
+        username: true,  // ← TAMBAHKAN
         role: true,
         avatar: true,
+        bio: true,       // ← TAMBAHKAN
+        location: true,  // ← TAMBAHKAN
+        website: true,   // ← TAMBAHKAN
+        isOnline: true,  // ← TAMBAHKAN
         createdAt: true,
       },
     });
@@ -55,46 +75,64 @@ export class AuthService {
     };
   }
 
-  async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+async login(loginDto: LoginDto) {
+  const { emailOrUsername, password } = loginDto;
 
-    // Cari user by email
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
+  // Cari user by email ATAU username
+  const user = await this.prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: emailOrUsername },
+        { username: emailOrUsername }
+      ]
     }
+  });
 
-    // Cek password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-
-    if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Cek apakah user aktif
-    if (!user.isActive) {
-      throw new UnauthorizedException('Account is inactive');
-    }
-
-    // Generate token
-    const token = this.generateToken(user);
-
-    // Remove password from response
-    const { password: _, ...userWithoutPassword } = user;
-
-    return {
-      user: userWithoutPassword,
-      token,
-    };
+  if (!user) {
+    throw new UnauthorizedException('Invalid credentials');
   }
+
+  // Cek password
+  const isPasswordValid = await bcrypt.compare(password, user.password);
+
+  if (!isPasswordValid) {
+    throw new UnauthorizedException('Invalid credentials');
+  }
+
+  // Cek apakah user aktif
+  if (!user.isActive) {
+    throw new UnauthorizedException('Account is inactive');
+  }
+
+  // Update status online
+  await this.prisma.user.update({
+    where: { id: user.id },
+    data: { 
+      isOnline: true,
+      lastSeen: new Date()
+    }
+  });
+
+  // Generate token
+  const token = this.generateToken(user);
+
+  // Remove password from response
+  const { password: _, ...userWithoutPassword } = user;
+
+  return {
+    user: {
+      ...userWithoutPassword,
+      isOnline: true,
+    },
+    token,
+  };
+}
 
   private generateToken(user: any) {
     const payload = {
       sub: user.id,
       email: user.email,
+      username: user.username,  // ← TAMBAHKAN username ke payload
       role: user.role,
     };
 
