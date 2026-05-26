@@ -23,10 +23,17 @@ async function bootstrap() {
   
   // CORS - batasi domain yang bisa akses
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3000', 'http://localhost:5173'],
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    origin: [
+      'http://localhost:3000',           // Local development
+      'http://localhost:5173',           // Vite default
+      'http://localhost:8080',           // Alternatif
+      'https://your-frontend-domain.vercel.app', // Nanti ganti dengan domain frontend
+      /\.railway\.app$/,                 // Allow all railway subdomains
+    ],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true,
+    optionsSuccessStatus: 200,
   });
   
   // Global validation pipe
