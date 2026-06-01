@@ -75,28 +75,33 @@ export class AuthService {
     };
   }
 
+// src/modules/auth/auth.service.ts - update login method
+
 async login(loginDto: LoginDto) {
   const { emailOrUsername, password } = loginDto;
+
+  // Hapus karakter @ jika ada (biar user bisa masukin @username)
+  const cleanInput = emailOrUsername.replace(/^@/, '');
 
   // Cari user by email ATAU username
   const user = await this.prisma.user.findFirst({
     where: {
       OR: [
-        { email: emailOrUsername },
-        { username: emailOrUsername }
+        { email: cleanInput },
+        { username: cleanInput }
       ]
     }
   });
 
   if (!user) {
-    throw new UnauthorizedException('Invalid credentials');
+    throw new UnauthorizedException('Invalid email/username or password');
   }
 
   // Cek password
   const isPasswordValid = await bcrypt.compare(password, user.password);
 
   if (!isPasswordValid) {
-    throw new UnauthorizedException('Invalid credentials');
+    throw new UnauthorizedException('Invalid email/username or password');
   }
 
   // Cek apakah user aktif

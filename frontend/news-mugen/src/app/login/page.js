@@ -1,4 +1,4 @@
-// src/app/login/page.js
+// frontend/news-mugen/src/app/login/page.js (versi tanpa useAuth)
 'use client';
 
 import { useState } from 'react';
@@ -7,7 +7,7 @@ import { login } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
+  const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,9 +18,12 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const result = await login({ email, password });
+      const result = await login({ 
+        emailOrUsername: emailOrUsername.trim(), 
+        password 
+      });
       
-      // Simpan token di localStorage atau cookie
+      // Simpan langsung ke localStorage
       localStorage.setItem('token', result.token);
       localStorage.setItem('user', JSON.stringify(result.user));
       
@@ -31,7 +34,7 @@ export default function LoginPage() {
         router.push('/');
       }
     } catch (err) {
-      setError(err.message);
+      setError(err.message || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -39,38 +42,56 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow">
-        <h2 className="text-center text-3xl font-bold">Login</h2>
-        {error && <div className="bg-red-100 text-red-700 p-3 rounded">{error}</div>}
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="max-w-md w-full p-8 bg-white rounded-lg shadow">
+        <h2 className="text-2xl font-bold text-center mb-6">Login</h2>
+        
+        {error && (
+          <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
+            {error}
+          </div>
+        )}
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label className="block text-sm font-medium">
+              Email or Username
+            </label>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              value={emailOrUsername}
+              onChange={(e) => setEmailOrUsername(e.target.value)}
+              placeholder="user@example.com or john_doe"
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 w-full border rounded-md p-2"
             />
           </div>
+
           <div>
-            <label className="block text-sm font-medium text-gray-700">Password</label>
+            <label className="block text-sm font-medium">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 w-full border rounded-md p-2"
             />
           </div>
+
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 disabled:opacity-50"
           >
-            {loading ? 'Loading...' : 'Login'}
+            {loading ? 'Logging in...' : 'Login'}
           </button>
         </form>
+
+        <p className="text-center text-sm text-gray-600 mt-4">
+          Don't have an account?{' '}
+          <a href="/register" className="text-blue-600 hover:underline">
+            Register
+          </a>
+        </p>
       </div>
     </div>
   );

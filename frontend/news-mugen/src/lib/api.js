@@ -22,11 +22,21 @@ export async function register(userData) {
 }
 
 export async function login(credentials) {
+  // Pastikan data dikirim dengan benar
+    console.log('Sending login request:', credentials); // TAMBAHKAN
+
+  const loginData = {
+    emailOrUsername: credentials.emailOrUsername, // Bisa "user@email.com" atau "username"
+    password: credentials.password
+  };
+  
   const response = await fetch(`${API_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(credentials),
+    body: JSON.stringify(loginData),
   });
+    console.log('Response status:', response.status); // TAMBAHKAN
+  console.log('Response headers:', response.headers); // TAMBAHKAN
   return handleResponse(response);
 }
 

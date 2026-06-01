@@ -1,9 +1,9 @@
-// src/modules/auth/dto/login.dto.ts
 import { IsString, MinLength } from 'class-validator';
 
 export class LoginDto {
   @IsString()
-  emailOrUsername: string;
+  @MinLength(1)
+  emailOrUsername: string;  // Bisa email atau username, tanpa @
 
   @IsString()
   @MinLength(6)

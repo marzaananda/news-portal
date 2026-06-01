@@ -22,6 +22,7 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: 60000 } }) // 10 request per menit
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto) {
+    console.log('Login request:', loginDto);
     return this.authService.login(loginDto);
   }
 
