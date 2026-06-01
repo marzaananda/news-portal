@@ -1,12 +1,14 @@
-// frontend/news-mugen/src/app/login/page.js (versi tanpa useAuth)
+// frontend/news-mugen/src/app/login/page.js
 'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { login } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { login: authLogin } = useAuth();
   const [emailOrUsername, setEmailOrUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -23,11 +25,10 @@ export default function LoginPage() {
         password 
       });
       
-      // Simpan langsung ke localStorage
-      localStorage.setItem('token', result.token);
-      localStorage.setItem('user', JSON.stringify(result.user));
+      // Gunakan authLogin dari context
+      authLogin(result.user, result.token);
       
-      // Redirect berdasarkan role
+      // Redirect
       if (result.user.role === 'ADMIN') {
         router.push('/admin/dashboard');
       } else {

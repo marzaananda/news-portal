@@ -1,52 +1,81 @@
-import Link from "next/link";
+// frontend/news-mugen/src/app/page.js atau component logout
+"use client";
 
-// simulasi data (nanti bisa dari API / JSON)
-const allArticles = Array.from({ length: 50 }, (_, i) => ({
-  id: i + 1,
-  title: `Artikel ${i + 1}`,
-  slug: `artikel-${i + 1}`,
-}));
+import { useRouter } from "next/navigation";
 
-const ITEMS_PER_PAGE = 5;
+export default function LogoutButton() {
+  const router = useRouter();
 
-export default function ArticlePage({ searchParams }) {
-  const page = parseInt(searchParams.page) || 1;
+  const handleLogout = async () => {
+    const token = localStorage.getItem("token");
+    
+    // Panggil API logout untuk update status online
+    if (token) {
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/online-status`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ isOnline: false }),
+        });
+      } catch (error) {
+        console.error("Logout API error:", error);
+      }
+    }
+    
+    // Hapus token dan user dari localStorage
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    
+    // Redirect ke login
+    router.push("/login");
+  };
+// frontend/news-mugen/src/app/login/page.js (setelah login sukses)
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setLoading(true);
+  setError("");
 
-  const start = (page - 1) * ITEMS_PER_PAGE;
-  const end = start + ITEMS_PER_PAGE;
-
-  const currentArticles = allArticles.slice(start, end);
-
-  const totalPages = Math.ceil(allArticles.length / ITEMS_PER_PAGE);
-
+  try {
+    const result = await login({ 
+      emailOrUsername: emailOrUsername.trim(), 
+      password 
+    });
+    
+    // Simpan token dan user
+    localStorage.setItem("token", result.token);
+    localStorage.setItem("user", JSON.stringify(result.user));
+    
+    // Backend sudah otomatis set isOnline = true saat login
+    // (dari auth.service.ts)
+    
+    // Redirect
+    if (result.user.role === "ADMIN") {
+      router.push("/admin/dashboard");
+    } else {
+      router.push("/");
+    }
+  } catch (err) {
+    setError(err.message || "Login failed");
+  } finally {
+    setLoading(false);
+  }
+};
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>Daftar Artikel</h1>
-
-      {/* LIST ARTIKEL */}
-      {currentArticles.map((article) => (
-        <div key={article.id} style={{ marginBottom: "10px" }}>
-          <Link href={`/public/article/${article.slug}`}>
-            {article.title}
-          </Link>
-        </div>
-      ))}
-
-      {/* PAGINATION */}
-      <div style={{ marginTop: "20px" }}>
-        {Array.from({ length: totalPages }, (_, i) => (
-          <Link
-            key={i}
-            href={`/public/article?page=${i + 1}`}
-            style={{
-              marginRight: "10px",
-              fontWeight: page === i + 1 ? "bold" : "normal",
-            }}
-          >
-            {i + 1}
-          </Link>
-        ))}
-      </div>
-    </div>
+    <button
+      onClick={handleLogout}
+      style={{
+        padding: "8px 16px",
+        backgroundColor: "#dc2626",
+        color: "white",
+        border: "none",
+        borderRadius: "6px",
+        cursor: "pointer",
+      }}
+    >
+      Logout
+    </button>
   );
 }

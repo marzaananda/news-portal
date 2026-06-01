@@ -33,7 +33,26 @@ export function AuthProvider({ children }) {
     localStorage.setItem('user', JSON.stringify(userData));
   };
 
-  const logout = () => {
+  const logout = async () => {
+    const token = localStorage.getItem('token');
+    
+    // Update status online ke false di backend
+    if (token) {
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/online-status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ isOnline: false }),
+        });
+      } catch (error) {
+        console.error('Logout API error:', error);
+      }
+    }
+    
+    // Hapus localStorage dan state
     setUser(null);
     localStorage.removeItem('token');
     localStorage.removeItem('user');
