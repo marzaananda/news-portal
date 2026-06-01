@@ -1,7 +1,7 @@
 // frontend/news-mugen/src/app/layout.js
 'use client';
 
-import { AuthProvider } from '@/context/AuthContextt'; 
+import { AuthProvider } from '@/context/AuthContext'; 
 import './globals.css';
 
 export default function RootLayout({ children }) {
