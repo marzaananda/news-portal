@@ -16,7 +16,7 @@ export async function register(userData) {
   const response = await fetch(`${API_URL}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(userData),
+    body: JSON.stringify(userData), // sekarang include username
   });
   return handleResponse(response);
 }
@@ -75,6 +75,18 @@ export async function updateArticle(id, articleData, token) {
       'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify(articleData),
+  });
+  return handleResponse(response);
+}
+
+export async function updateProfile(profileData, token) {
+  const response = await fetch(`${API_URL}/users/profile`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(profileData),
   });
   return handleResponse(response);
 }

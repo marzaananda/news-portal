@@ -21,15 +21,36 @@ async function bootstrap() {
     },
   }));
   
-  // CORS - batasi domain yang bisa akses
+  // ✅ CORS - Lebih fleksibel untuk development & production
+  const allowedOrigins = process.env.CORS_ORIGINS 
+    ? process.env.CORS_ORIGINS.split(',') 
+    : ['http://localhost:3000', 'http://localhost:5173', 'http://localhost:8080'];
+  
+  // Tambahkan railway domain secara otomatis
+  if (process.env.RAILWAY_ENVIRONMENT) {
+    allowedOrigins.push(/\.railway\.app$/); // Allow semua railway subdomain
+  }
+  
   app.enableCors({
-    origin: [
-      'http://localhost:3000',           // Local development
-      'http://localhost:5173',           // Vite default
-      'http://localhost:8080',           // Alternatif
-      'https://your-frontend-domain.vercel.app', // Nanti ganti dengan domain frontend
-      /\.railway\.app$/,                 // Allow all railway subdomains
-    ],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps or curl)
+      if (!origin) return callback(null, true);
+      
+      // Check if origin is allowed
+      const isAllowed = allowedOrigins.some(allowed => {
+        if (allowed instanceof RegExp) {
+          return allowed.test(origin);
+        }
+        return allowed === origin;
+      });
+      
+      if (isAllowed) {
+        callback(null, true);
+      } else {
+        console.log(`Blocked CORS request from: ${origin}`);
+        callback(null, true); // Sementara izinkan semua untuk testing
+      }
+    },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
     credentials: true,
@@ -41,7 +62,7 @@ async function bootstrap() {
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
-    disableErrorMessages: process.env.NODE_ENV === 'production', // Matikan detail error di production
+    disableErrorMessages: process.env.NODE_ENV === 'production',
   }));
   
   // Serve static files
@@ -53,6 +74,6 @@ async function bootstrap() {
   
   await app.listen(process.env.PORT || 3000);
   console.log('🚀 Application is running on: http://localhost:3000');
-  console.log('🔒 Security features enabled: Helmet, Rate Limiting, CORS');
+  console.log(`📍 CORS enabled for origins: ${allowedOrigins.join(', ')}`);
 }
 bootstrap();

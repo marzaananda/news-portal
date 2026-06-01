@@ -1,4 +1,3 @@
-// src/app/status/page.js
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -181,7 +180,7 @@ export default function SystemStatusPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-4xl mx-auto">
-        {/* Header */}
+        
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-gray-900">System Status Dashboard</h1>
           <p className="text-gray-600 mt-2">Monitor kesehatan backend dan database</p>
@@ -190,7 +189,7 @@ export default function SystemStatusPage() {
           </p>
         </div>
 
-        {/* API URL Info */}
+        
         <div className="bg-gray-100 rounded-lg p-4 mb-6">
           <div className="flex items-center justify-between">
             <span className="font-mono text-sm">Backend URL:</span>
@@ -209,9 +208,9 @@ export default function SystemStatusPage() {
           </div>
         </div>
 
-        {/* Main Status Cards */}
+        
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* Backend Card */}
+          
           <div className={`rounded-lg border-2 p-5 ${getStatusColor(status.backend.online, status.backend.loading)}`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xl font-semibold">🖥️ Backend Server</h2>
@@ -223,7 +222,7 @@ export default function SystemStatusPage() {
             )}
           </div>
 
-          {/* Database Card */}
+          
           <div className={`rounded-lg border-2 p-5 ${getStatusColor(status.database.online, status.database.loading)}`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-xl font-semibold">🗄️ Database</h2>
@@ -236,9 +235,9 @@ export default function SystemStatusPage() {
           </div>
         </div>
 
-        {/* Detailed Status */}
+        
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {/* Auth Card */}
+          
           <div className="bg-white rounded-lg border p-4">
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-semibold">🔐 Authentication</h3>
@@ -247,7 +246,7 @@ export default function SystemStatusPage() {
             <p className="text-sm text-gray-600">{status.auth.message}</p>
           </div>
 
-          {/* Articles Card */}
+          
           <div className="bg-white rounded-lg border p-4">
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-semibold">📄 Articles</h3>
@@ -259,7 +258,7 @@ export default function SystemStatusPage() {
             )}
           </div>
 
-          {/* Categories Card */}
+          
           <div className="bg-white rounded-lg border p-4">
             <div className="flex items-center justify-between mb-2">
               <h3 className="font-semibold">📁 Categories</h3>
@@ -272,7 +271,7 @@ export default function SystemStatusPage() {
           </div>
         </div>
 
-        {/* Action Buttons */}
+        
         <div className="flex justify-center gap-4">
           <button
             onClick={checkAll}
@@ -290,14 +289,14 @@ export default function SystemStatusPage() {
           </button>
         </div>
 
-        {/* Last Checked */}
+        
         {lastChecked && (
           <p className="text-center text-gray-400 text-sm mt-6">
             Last checked: {lastChecked.toLocaleString()}
           </p>
         )}
 
-        {/* Troubleshooting Tips */}
+        
         <div className="mt-8 bg-blue-50 border border-blue-200 rounded-lg p-4">
           <h3 className="font-semibold text-blue-800 mb-2">📋 Troubleshooting Tips</h3>
           <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
