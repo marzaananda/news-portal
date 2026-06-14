@@ -1,9 +1,21 @@
 // src/modules/auth/auth.controller.ts
-import { Controller, Post, Body, HttpCode, HttpStatus, Request, Get } from '@nestjs/common';
+import { 
+  Controller, 
+  Post, 
+  Body, 
+  HttpCode, 
+  HttpStatus, 
+  Request, 
+  Get,
+  Delete,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { Public } from '../../common/decorators/public.decorator';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '../../common/enums/role.enum';
 
 @Controller('auth')
 export class AuthController {
@@ -19,19 +31,27 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() loginDto: LoginDto) {
-    console.log('Login request:', loginDto);
     return this.authService.login(loginDto);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refreshTokens(@Body() refreshTokenDto: RefreshTokenDto) {
+    return this.authService.refreshTokens(refreshTokenDto);
   }
 
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   async logout(@Request() req) {
-    console.log(`User ${req.user.id} logged out at ${new Date().toISOString()}`);
-    return {
-      success: true,
-      message: 'Logout successful',
-      note: 'Please remove token from client storage'
-    };
+    return this.authService.logout(req.user.id);
+  }
+
+  @Delete('logout-all')
+  @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async logoutAllDevices(@Request() req) {
+    return this.authService.logoutAllDevices(req.user.id);
   }
 
   @Get('check-token')
@@ -44,9 +64,9 @@ export class AuthController {
           id: req.user.id,
           name: req.user.name,
           email: req.user.email,
-          role: req.user.role
-        }
-      }
+          role: req.user.role,
+        },
+      },
     };
   }
 }

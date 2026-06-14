@@ -5,24 +5,22 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-  ) {}
+  ) { }
 
   async register(registerDto: RegisterDto) {
     const { email, password, name, username, avatar, bio, location, website } = registerDto;
 
-    // Cek apakah email atau username sudah terdaftar
+    // Cek existing user
     const existingUser = await this.prisma.user.findFirst({
       where: {
-        OR: [
-          { email },
-          { username }
-        ]
+        OR: [{ email }, { username }]
       }
     });
 
@@ -35,7 +33,6 @@ export class AuthService {
       }
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const user = await this.prisma.user.create({
@@ -43,104 +40,203 @@ export class AuthService {
         email,
         password: hashedPassword,
         name,
-        username,  // ← TAMBAHKAN
+        username,
         avatar: avatar || null,
-        bio: bio || null,      // ← TAMBAHKAN
-        location: location || null,  // ← TAMBAHKAN
-        website: website || null,    // ← TAMBAHKAN
+        bio: bio || null,
+        location: location || null,
+        website: website || null,
         role: 'USER',
-        isOnline: true,  // ← SET ONLINE SAAT REGISTER
+        isOnline: true,
       },
       select: {
         id: true,
         email: true,
         name: true,
-        username: true,  // ← TAMBAHKAN
+        username: true,
         role: true,
         avatar: true,
-        bio: true,       // ← TAMBAHKAN
-        location: true,  // ← TAMBAHKAN
-        website: true,   // ← TAMBAHKAN
-        isOnline: true,  // ← TAMBAHKAN
+        bio: true,
+        location: true,
+        website: true,
+        isOnline: true,
         createdAt: true,
       },
     });
 
-    // Generate token
-    const token = this.generateToken(user);
+    // Generate tokens
+    const { accessToken, refreshToken } = await this.generateTokens(user.id, user.email, user.role);
+
+    // Save refresh token to database
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken },
+    });
 
     return {
       user,
-      token,
+      accessToken,
+      refreshToken,
     };
   }
 
-// src/modules/auth/auth.service.ts - update login method
+  async login(loginDto: LoginDto) {
+    const { emailOrUsername, password } = loginDto;
 
-async login(loginDto: LoginDto) {
-  const { emailOrUsername, password } = loginDto;
+    const cleanInput = emailOrUsername.replace(/^@/, '');
 
-  // Hapus karakter @ jika ada (biar user bisa masukin @username)
-  const cleanInput = emailOrUsername.replace(/^@/, '');
+    const user = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: cleanInput },
+          { username: cleanInput }
+        ]
+      }
+    });
 
-  // Cari user by email ATAU username
-  const user = await this.prisma.user.findFirst({
-    where: {
-      OR: [
-        { email: cleanInput },
-        { username: cleanInput }
-      ]
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
     }
-  });
 
-  if (!user) {
-    throw new UnauthorizedException('Invalid email/username or password');
-  }
+    const isPasswordValid = await bcrypt.compare(password, user.password);
 
-  // Cek password
-  const isPasswordValid = await bcrypt.compare(password, user.password);
-
-  if (!isPasswordValid) {
-    throw new UnauthorizedException('Invalid email/username or password');
-  }
-
-  // Cek apakah user aktif
-  if (!user.isActive) {
-    throw new UnauthorizedException('Account is inactive');
-  }
-
-  // Update status online
-  await this.prisma.user.update({
-    where: { id: user.id },
-    data: { 
-      isOnline: true,
-      lastSeen: new Date()
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
     }
-  });
 
-  // Generate token
-  const token = this.generateToken(user);
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
 
-  // Remove password from response
-  const { password: _, ...userWithoutPassword } = user;
+    // Update online status
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isOnline: true,
+        lastSeen: new Date(),
+      },
+    });
 
-  return {
-    user: {
-      ...userWithoutPassword,
-      isOnline: true,
-    },
-    token,
-  };
-}
+    // Generate tokens
+    const { accessToken, refreshToken } = await this.generateTokens(user.id, user.email, user.role);
 
-  private generateToken(user: any) {
-    const payload = {
-      sub: user.id,
-      email: user.email,
-      username: user.username,  // ← TAMBAHKAN username ke payload
-      role: user.role,
+    // Save refresh token to database
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken },
+    });
+
+    const { password: _, ...userWithoutPassword } = user;
+
+    return {
+      user: {
+        ...userWithoutPassword,
+        isOnline: true,
+      },
+      accessToken,
+      refreshToken,
     };
+  }
 
-    return this.jwtService.sign(payload);
+  async refreshTokens(refreshTokenDto: RefreshTokenDto) {
+    const { refreshToken } = refreshTokenDto;
+
+    if (!refreshToken) {
+      throw new UnauthorizedException('Refresh token required');
+    }
+
+    // Verify refresh token
+    let payload;
+    try {
+      payload = this.jwtService.verify(refreshToken, {
+        secret: process.env.JWT_REFRESH_SECRET || 'refresh-secret-key',
+      });
+    } catch (error) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    // Find user with matching refresh token
+    const user = await this.prisma.user.findFirst({
+      where: {
+        id: payload.sub,
+        refreshToken: refreshToken,
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    // Generate new tokens
+    const { accessToken, refreshToken: newRefreshToken } = await this.generateTokens(
+      user.id,
+      user.email,
+      user.role,
+    );
+
+    // Update refresh token in database
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { refreshToken: newRefreshToken },
+    });
+
+    return {
+      accessToken,
+      refreshToken: newRefreshToken,
+    };
+  }
+
+  async logout(userId: string) {
+    // Clear refresh token from database
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        refreshToken: null,
+        isOnline: false,
+        lastSeen: new Date(),
+      },
+    });
+
+    return {
+      success: true,
+      message: 'Logged out successfully',
+    };
+  }
+
+  async logoutAllDevices(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { refreshToken: null },
+    });
+
+    return {
+      success: true,
+      message: 'Logged out from all devices',
+    };
+  }
+
+
+  private async generateTokens(userId: string, email: string, role: string) {
+    const payload = { sub: userId, email, role };
+
+    // Access token (short lived - 15 minutes)
+    const accessToken = this.jwtService.sign(payload, {
+      secret: process.env.JWT_SECRET || 'super-secret-key',
+      expiresIn: '15m', // ← Langsung string, bukan dari variable
+    });
+
+    // Refresh token (long lived - 7 days)
+    const refreshToken = this.jwtService.sign(
+      { sub: userId },
+      {
+        secret: process.env.JWT_REFRESH_SECRET || 'refresh-secret-key',
+        expiresIn: '7d', // ← Langsung string
+      },
+    );
+
+    return { accessToken, refreshToken };
   }
 }

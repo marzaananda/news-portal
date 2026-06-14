@@ -1,6 +1,6 @@
 generator client {
   provider = "prisma-client-js"
-  // output   = "../generated/prisma"
+  
 }
 
 datasource db {
@@ -15,10 +15,10 @@ model Comment {
   article    Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
   userId     String
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId   String? // Untuk reply ke komentar lain
+  parentId   String? 
   parent     Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
   replies    Comment[] @relation("CommentReplies")
-  isApproved Boolean   @default(true) // Untuk moderasi
+  isApproved Boolean   @default(true) 
   createdAt  DateTime  @default(now())
   reports Report[]
   updatedAt  DateTime  @updatedAt
@@ -33,17 +33,18 @@ model Comment {
 model User {
   id        String   @id @default(uuid())
   name      String
-  username  String?   @unique  // <-- TAMBAHKAN INI (contoh: @john_doe)
+  username  String?   @unique  
   email     String   @unique
   password  String
   role      String
   avatar    String?
-  bio       String?  // <-- TAMBAHKAN INI (bio/profile description)
-  location  String?  // <-- TAMBAHKAN INI (opsional)
-  website   String?  // <-- TAMBAHKAN INI (opsional)
+  bio       String?  
+  location  String?  
+  website   String?  
   isActive  Boolean  @default(true)
   isOnline  Boolean  @default(false)
   lastSeen  DateTime?
+  refreshToken String? 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -138,7 +139,7 @@ model Like {
 }
 model ReportCategory {
   id          String   @id @default(uuid())
-  name        String   @unique  // BUG, HARASSMENT, ILLEGAL, SPAM, OTHER
+  name        String   @unique  
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
@@ -180,8 +181,8 @@ model Report {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  // ✅ TAMBAHKAN INI - Relasi ke ReportHistory
-  history        ReportHistory[]  // ← Tambahkan ini!
+  
+  history        ReportHistory[]  
 
   @@index([status])
   @@index([priority])
@@ -197,7 +198,7 @@ model ReportHistory {
   id          String   @id @default(uuid())
   reportId    String
   report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  action      String   // CREATED, STATUS_CHANGED, NOTE_ADDED, RESOLVED
+  action      String   
   oldStatus   String?
   newStatus   String?
   note        String?  @db.Text
