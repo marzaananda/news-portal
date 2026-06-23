@@ -2,55 +2,6 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* frontend/news-mugen/src/app/globals.css */
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.logout-btn {
-  padding: 8px 16px;
-  background-color: #dc2626;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-}
-
-.logout-btn:hover {
-  background-color: #b91c1c;
-}
-
-.article-link {
-  display: block;
-  margin-bottom: 10px;
-  color: #2563eb;
-  text-decoration: none;
-}
-
-.article-link:hover {
-  text-decoration: underline;
-}
-
-.pagination {
-  margin-top: 20px;
-  display: flex;
-  gap: 10px;
-}
-
-.pagination-link {
-  padding: 4px 8px;
-  text-decoration: none;
-  color: #2563eb;
-}
-
-.pagination-link.active {
-  font-weight: bold;
-  color: #000;
+body {
+  background: #efefef;
 }

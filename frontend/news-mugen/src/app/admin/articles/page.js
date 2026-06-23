@@ -17,21 +17,50 @@ export default function AdminArticlesPage() {
 
   const fetchArticles = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/admin/all`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const token = localStorage.getItem("token");
+      console.log("Token exists:", !!token); 
+      
+      if (!token) {
+        console.log("No token, redirecting to login");
+        router.push("/login");
+        return;
+      }
+
+      const API_URL = process.env.NEXT_PUBLIC_API_URL;
+      console.log("Fetching from:", `${API_URL}/articles/admin/all`);
+      
+      const res = await fetch(`${API_URL}/articles/admin/all`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
-      
-      if (!res.ok) throw new Error("Failed to fetch articles");
-      
+
+      console.log("Response status:", res.status);
+
+      if (res.status === 401) {
+        console.log("Unauthorized, redirecting to login");
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.push("/login");
+        return;
+      }
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.message || `HTTP ${res.status}`);
+      }
+
       const data = await res.json();
+      console.log("Articles data:", data);
       setArticles(data.data || []);
     } catch (error) {
-      console.error("Failed to fetch articles:", error);
+      console.error("Fetch error:", error);
       setError(error.message);
     } finally {
       setLoading(false);
     }
   };
+
 
   const handleDelete = async (id) => {
     if (!confirm("Are you sure you want to delete this article?")) return;

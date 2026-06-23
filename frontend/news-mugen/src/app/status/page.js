@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { API_URL } from '@/lib/api';
+import { API_URL } from '@/lib/api-client';
 
 export default function SystemStatusPage() {
   const [status, setStatus] = useState({

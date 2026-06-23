@@ -7,21 +7,25 @@ const AuthContext = createContext();
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Load user dari localStorage saat pertama kali
-    const loadUser = () => {
-      const token = localStorage.getItem("token");
-      const savedUser = localStorage.getItem("user");
+    const loadAuth = () => {
+      const storedToken = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
       
-      console.log("AuthContext load:", { hasToken: !!token, hasUser: !!savedUser });
+      console.log("AuthContext load:", { 
+        hasToken: !!storedToken, 
+        hasUser: !!storedUser 
+      });
       
-      if (token && savedUser) {
+      if (storedToken && storedUser) {
         try {
-          const parsedUser = JSON.parse(savedUser);
-          console.log("User loaded:", parsedUser);
+          const parsedUser = JSON.parse(storedUser);
           setUser(parsedUser);
+          setToken(storedToken);
+          console.log("Auth loaded - User role:", parsedUser.role);
         } catch (e) {
           console.error("Failed to parse user:", e);
           localStorage.removeItem("token");
@@ -29,59 +33,76 @@ export function AuthProvider({ children }) {
         }
       } else {
         console.log("No auth data found");
-        setUser(null);
       }
       setLoading(false);
     };
 
-    loadUser();
+    loadAuth();
   }, []);
 
-  const login = (userData, token) => {
-    console.log("AuthContext login:", { userData, tokenLength: token?.length });
-    setUser(userData);
-    localStorage.setItem("token", token);
-    localStorage.setItem("user", JSON.stringify(userData));
-    
-    // Verifikasi
-    console.log("Storage after login:", {
-      token: localStorage.getItem("token"),
-      user: localStorage.getItem("user"),
-    });
-  };
+const login = (
+  userData,
+  authToken
+) => {
+  console.log(
+    "Saving token:",
+    authToken
+  );
 
-  const logout = async () => {
-    const token = localStorage.getItem("token");
-    console.log("AuthContext logout");
-    
-    if (token) {
-      try {
-        await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/online-status`, {
+  setUser(userData);
+  setToken(authToken);
+
+  localStorage.setItem(
+    "token",
+    authToken
+  );
+
+  localStorage.setItem(
+    "user",
+    JSON.stringify(userData)
+  );
+
+  console.log(
+    "After save:",
+    localStorage.getItem("token")
+  );
+};
+
+const logout = async () => {
+  const currentToken =
+    token || localStorage.getItem("token");
+
+  if (currentToken) {
+    try {
+      await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/users/online-status`,
+        {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${currentToken}`,
           },
-          body: JSON.stringify({ isOnline: false }),
-        });
-      } catch (error) {
-        console.error("Logout API error:", error);
-      }
+          body: JSON.stringify({
+            isOnline: false,
+          }),
+        }
+      );
+    } catch (error) {
+      console.error(error);
     }
-    
-    setUser(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-  };
+  }
 
-  const updateUser = (updatedData) => {
-    const newUser = { ...user, ...updatedData };
-    setUser(newUser);
-    localStorage.setItem("user", JSON.stringify(newUser));
-  };
+  setUser(null);
+  setToken(null);
+
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+
+  window.location.replace("/login");
+};
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

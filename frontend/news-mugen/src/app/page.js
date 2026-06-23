@@ -66,61 +66,6 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-blue-600">News Portal</h1>
-          
-          <div className="flex items-center gap-4">
-            {user ? (
-              <>
-                <Link href="/public/article" className="text-gray-600 hover:text-blue-600">
-                  Articles
-                </Link>
-                
-                {user.role === "ADMIN" && (
-                  <Link href="/admin/articles" className="text-gray-600 hover:text-blue-600">
-                    Admin Panel
-                  </Link>
-                )}
-                
-                <div className="flex items-center gap-3 border-l pl-4">
-                  <div className="text-right">
-                    <div className="text-sm font-medium text-gray-700">
-                      {user.name || user.username}
-                    </div>
-                    <div className="text-xs text-gray-400">
-                      {user.role}
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="px-3 py-1.5 bg-red-500 text-white text-sm rounded-md hover:bg-red-600 transition"
-                  >
-                    Logout
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="flex gap-3">
-                <Link
-                  href="/login"
-                  className="px-4 py-2 text-blue-600 border border-blue-600 rounded-md hover:bg-blue-50"
-                >
-                  Login
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                >
-                  Register
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
-
       {/* Hero Section */}
       <main className="max-w-7xl mx-auto px-4 py-12">
         <div className="text-center">

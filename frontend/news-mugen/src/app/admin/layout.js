@@ -4,19 +4,20 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
-
+  const { logout, token } = useAuth();
   useEffect(() => {
     // Baca langsung dari localStorage (tidak melalui AuthContext)
     const checkAuth = () => {
       const token = localStorage.getItem("token");
       const storedUser = localStorage.getItem("user");
-      
+
       console.log("Admin Layout - Direct check:", {
         hasToken: !!token,
         hasStoredUser: !!storedUser,
@@ -33,7 +34,7 @@ export default function AdminLayout({ children }) {
       try {
         const parsedUser = JSON.parse(storedUser);
         console.log("User role:", parsedUser.role);
-        
+
         if (parsedUser.role !== "ADMIN") {
           console.log("Not admin, redirecting to home");
           router.replace("/");
@@ -56,26 +57,29 @@ export default function AdminLayout({ children }) {
   }, [router]);
 
   const handleLogout = async () => {
-    const token = localStorage.getItem("token");
-    
-    if (token) {
-      try {
+    try {
+      if (token) {
         await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users/online-status`, {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ isOnline: false }),
+          body: JSON.stringify({
+            isOnline: false,
+          }),
         });
-      } catch (error) {
-        console.error("Logout error:", error);
       }
+
+      await logout();
+
+      setUser(null);
+      setIsAdmin(false);
+
+      router.replace("/login");
+    } catch (error) {
+      console.error(error);
     }
-    
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    router.push("/login");
   };
 
   if (loading) {
@@ -97,22 +101,37 @@ export default function AdminLayout({ children }) {
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <Link href="/admin/dashboard" className="text-xl font-bold text-blue-600">
+              <Link
+                href="/admin/dashboard"
+                className="text-xl font-bold text-blue-600"
+              >
                 Admin Panel
               </Link>
             </div>
 
             <div className="hidden md:flex space-x-8">
-              <Link href="/admin/dashboard" className="text-gray-700 hover:text-blue-600">
+              <Link
+                href="/admin/dashboard"
+                className="text-gray-700 hover:text-blue-600"
+              >
                 Dashboard
               </Link>
-              <Link href="/admin/articles" className="text-gray-700 hover:text-blue-600">
+              <Link
+                href="/admin/articles"
+                className="text-gray-700 hover:text-blue-600"
+              >
                 Articles
               </Link>
-              <Link href="/admin/category" className="text-gray-700 hover:text-blue-600">
+              <Link
+                href="/admin/category"
+                className="text-gray-700 hover:text-blue-600"
+              >
                 Categories
               </Link>
-              <Link href="/admin/users" className="text-gray-700 hover:text-blue-600">
+              <Link
+                href="/admin/users"
+                className="text-gray-700 hover:text-blue-600"
+              >
                 Users
               </Link>
             </div>
@@ -132,9 +151,7 @@ export default function AdminLayout({ children }) {
         </div>
       </nav>
 
-      <main className="max-w-7xl mx-auto px-4 py-6">
-        {children}
-      </main>
+      <main className="max-w-7xl mx-auto px-4 py-6">{children}</main>
     </div>
   );
 }
