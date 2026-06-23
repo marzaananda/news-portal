@@ -8,6 +8,7 @@ import UserAvatar from "@/components/ui/UserAvatar";
 import SearchButton from "@/components/ui/SearchButton";
 import NavLink from "@/components/ui/NavLink";
 import MobileMenu from "@/components/ui/MobileMenu";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 export function PublicHeader() {
   const pathname = usePathname();
@@ -79,6 +80,7 @@ export function PublicHeader() {
 
             {/* Right */}
             <div className="flex items-center">
+              <ThemeToggle/>
               <SearchButton />
             </div>
           </div>
