@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import useRoleRedirect from "@/hooks/useRoleRedirect";
 import { login as loginService } from "@/service/auth.service";
 import LoginForm from "@/components/auth/LoginForm";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 
 export default function LoginPage() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
@@ -39,15 +40,17 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
-      <LoginForm
-        emailOrUsername={emailOrUsername}
-        setEmailOrUsername={setEmailOrUsername}
-        password={password}
-        setPassword={setPassword}
-        error={error}
-        loading={loading}
-        onSubmit={handleSubmit}
-      />
+      <ThemeProvider>
+        <LoginForm
+          emailOrUsername={emailOrUsername}
+          setEmailOrUsername={setEmailOrUsername}
+          password={password}
+          setPassword={setPassword}
+          error={error}
+          loading={loading}
+          onSubmit={handleSubmit}
+        />
+      </ThemeProvider>
     </div>
   );
 }

@@ -5,14 +5,32 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArticleChart } from "@/components/admin/ArticleChart";
+import DashboardStats from "@/components/admin/DashboardStats";
+import ArticlesChart from "@/components/admin/ArticlesChart";
+import RecentArticles from "@/components/admin/RecentArticles";
+import RecentUsers from "@/components/admin/RecentUsers";
+import CategoryStats from "@/components/admin/CategoryStats";
 
 export default function AdminDashboard() {
+    console.log({
+  DashboardStats,
+  ArticlesChart,
+  RecentArticles,
+  RecentUsers,
+  CategoryStats,
+});
   const router = useRouter();
   const [stats, setStats] = useState({
     articles: 0,
     users: 0,
     categories: 0,
   });
+
+  const [articles, setArticles] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [categories, setCategories] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -54,34 +72,45 @@ export default function AdminDashboard() {
 
   const fetchStats = async (token) => {
     try {
-      // Fetch articles
-      const articlesRes = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/articles/admin/all`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-      const articlesData = await articlesRes.json();
+      const [articlesRes, usersRes, categoriesRes] = await Promise.all([
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/admin/all`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }),
 
-      // Fetch users
-      const usersRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/users`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const usersData = await usersRes.json();
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/users`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }),
 
-      // Fetch categories
-      const categoriesRes = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/categories`,
-      );
-      const categoriesData = await categoriesRes.json();
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`),
+      ]);
 
+      const [articlesData, usersData, categoriesData] = await Promise.all([
+        articlesRes.json(),
+        usersRes.json(),
+        categoriesRes.json(),
+      ]);
+
+      const articlesList = articlesData.data || [];
+      const usersList = usersData.data || [];
+      const categoriesList = categoriesData.data || [];
+
+      // simpan data lengkap
+      setArticles(articlesList);
+      setUsers(usersList);
+      setCategories(categoriesList);
+
+      // simpan statistik
       setStats({
-        articles: articlesData.data?.length || 0,
-        users: usersData.data?.length || 0,
-        categories: categoriesData.data?.length || 0,
+        articles: articlesList.length,
+        users: usersList.length,
+        categories: categoriesList.length,
       });
     } catch (error) {
-      console.error("Failed to fetch stats:", error);
+      console.error("Failed to fetch dashboard data:", error);
     } finally {
       setLoading(false);
     }
@@ -124,52 +153,17 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div>
-      <h1 className="text-3xl font-bold mb-6">Dashboard</h1>
+    <div className="space-y-6">
+      <DashboardStats stats={stats} />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {menuItems.map((item) => (
-          <Link
-            key={item.title}
-            href={item.href}
-            className="
-          rounded-xl
-          border
-          bg-card
-          text-card-foreground
-          p-6
-          shadow-sm
-          hover:shadow-md
-          transition-all
-          hover:-translate-y-1
-        "
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-muted-foreground text-sm">{item.title}</p>
+      <ArticlesChart articles={articles} />
 
-                <p className="text-3xl font-bold mt-2">{item.count}</p>
-              </div>
-
-              <div
-                className={`
-              ${item.color}
-              text-white
-              w-14
-              h-14
-              rounded-xl
-              flex
-              items-center
-              justify-center
-              text-2xl
-            `}
-              >
-                {item.icon}
-              </div>
-            </div>
-          </Link>
-        ))}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <RecentArticles articles={articles} />
+        <RecentUsers users={users} />
       </div>
+
+      <CategoryStats categories={categories} />
     </div>
   );
 }

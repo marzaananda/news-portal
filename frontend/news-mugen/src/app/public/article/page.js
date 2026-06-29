@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 export default function PublicArticlesPage() {
   const searchParams = useSearchParams();
   const [articles, setArticles] = useState([]);
@@ -36,7 +36,7 @@ export default function PublicArticlesPage() {
       });
 
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/articles?${params}`
+        `${process.env.NEXT_PUBLIC_API_URL}/articles?${params}`,
       );
       const data = await res.json();
 
@@ -65,63 +65,68 @@ export default function PublicArticlesPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-4">Berita Terkini</h1>
-        
-        {/* Search Bar */}
-        <form onSubmit={handleSearch} className="flex gap-2">
-          <input
-            type="text"
-            name="search"
-            defaultValue={search}
-            placeholder="Cari artikel..."
-            className="flex-1 p-2 border rounded-lg"
-          />
-          <button
-            type="submit"
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-          >
-            Search
-          </button>
-        </form>
-      </div>
+    <ThemeProvider>
+      <div className="max-w-7xl mx-auto px-4 py-8 ">
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold mb-4">Berita Terkini</h1>
 
-      {/* Article List */}
-      {articles.length === 0 ? (
-        <div className="text-center py-10 text-gray-500">
-          No articles found
-        </div>
-      ) : (
-        <div className="grid gap-6">
-          {articles.map((article) => (
-            <article
-              key={article.id}
-              className="border-b pb-6 hover:bg-gray-50 transition p-4 rounded"
+          {/* Search Bar */}
+          <form onSubmit={handleSearch} className="flex gap-2">
+            <input
+              type="text"
+              name="search"
+              defaultValue={search}
+              placeholder="Cari artikel..."
+              className="flex-1 p-2 border rounded-lg"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
             >
-              <Link href={`/public/article/${article.slug}`}>
-                <h2 className="text-xl font-semibold text-blue-600 hover:underline mb-2">
-                  {article.title}
-                </h2>
-              </Link>
-              <p className="text-gray-600 mb-2">{article.excerpt}</p>
-              <div className="flex gap-4 text-sm text-gray-400">
-                <span>👤 {article.author?.name}</span>
-                <span>📅 {new Date(article.createdAt).toLocaleDateString("id-ID")}</span>
-                <span>👁️ {article.views} views</span>
-                <span>📁 {article.category?.name}</span>
-              </div>
-            </article>
-          ))}
+              Search
+            </button>
+          </form>
         </div>
-      )}
 
-      {/* Pagination */}
-      {meta.pages > 1 && (
-        <div className="flex justify-center gap-2 mt-8">
-          {Array.from({ length: Math.min(meta.pages, 10) }, (_, i) => i + 1).map(
-            (p) => (
+        {/* Article List */}
+        {articles.length === 0 ? (
+          <div className="text-center py-10 text-gray-50">
+            No articles found
+          </div>
+        ) : (
+          <div className="grid gap-6">
+            {articles.map((article) => (
+              <article
+                key={article.id}
+                className="border-b pb-6 hover:bg-gray-50 transition p-4 rounded"
+              >
+                <Link href={`/public/article/${article.slug}`}>
+                  <h2 className="text-xl font-semibold text-blue-400 hover:underline mb-2">
+                    {article.title}
+                  </h2>
+                </Link>
+                <p className="mb-2 ">{article.excerpt}</p>
+                <div className="flex gap-4 text-sm ">
+                  <span>👤 {article.author?.name}</span>
+                  <span>
+                    📅 {new Date(article.createdAt).toLocaleDateString("id-ID")}
+                  </span>
+                  <span>👁️ {article.views} views</span>
+                  <span>📁 {article.category?.name}</span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {meta.pages > 1 && (
+          <div className="flex justify-center gap-2 mt-8">
+            {Array.from(
+              { length: Math.min(meta.pages, 10) },
+              (_, i) => i + 1,
+            ).map((p) => (
               <Link
                 key={p}
                 href={`/public/article?page=${p}${search ? `&search=${search}` : ""}`}
@@ -133,10 +138,10 @@ export default function PublicArticlesPage() {
               >
                 {p}
               </Link>
-            )
-          )}
-        </div>
-      )}
-    </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </ThemeProvider>
   );
 }

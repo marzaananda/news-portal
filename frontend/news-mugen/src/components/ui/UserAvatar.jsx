@@ -1,7 +1,7 @@
 "use client";
 
 import { User } from "lucide-react";
-
+import { useAuth } from "@/context/AuthContext";
 export default function UserAvatar({ user }) {
     return (
         <button
@@ -10,7 +10,8 @@ export default function UserAvatar({ user }) {
         >
             {user?.avatar ? (
                 <img
-                    src={user.avatar}
+                    name={user?.name}
+                    image={user?.avatar}
                     alt="profile"
                     className="w-full h-full object-cover rounded-full"
                 />

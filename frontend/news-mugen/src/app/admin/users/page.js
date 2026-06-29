@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
-
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 export default function AdminUsersPage() {
   const { token, user } = useAuth();
   const [users, setUsers] = useState([]);
@@ -131,9 +131,9 @@ export default function AdminUsersPage() {
     <div className="p-6">
       <h1 className="text-2xl font-bold mb-6">Manage Users</h1>
 
-      <div className="overflow-x-auto bg-white rounded-lg shadow">
+      <div className="overflow-x-auto rounded-lg shadow">
         <table className="w-full border-collapse">
-          <thead className="bg-gray-100">
+          <thead className="">
             <tr>
               <th className="p-3 text-left">Name</th>
               <th className="p-3 text-left">Username</th>
@@ -152,7 +152,7 @@ export default function AdminUsersPage() {
               </tr>
             ) : (
               users.map((user) => (
-                <tr key={user.id} className="border-b hover:bg-gray-50">
+                <tr key={user.id} className="border-b hover:bg-gray-50 hover:text-black">
                   <td className="p-3">{user.name}</td>
                   <td className="p-3">@{user.username}</td>
                   <td className="p-3">{user.email}</td>

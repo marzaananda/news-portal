@@ -10,7 +10,7 @@ import {
   Megaphone,
   Bookmark,
 } from "lucide-react";
-
+import { useAuth } from "@/context/AuthContext";
 import {
   Sidebar,
   SidebarContent,
@@ -22,7 +22,11 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
 
+import UserAvatar from "@/components/ui/UserAvatar";
+import { Button } from "@/components/ui/button";
+
 export function AppSidebar({ onLogout }) {
+  const { user } = useAuth();
   const items = [
     {
       title: "Dashboard",
@@ -84,13 +88,30 @@ export function AppSidebar({ onLogout }) {
       </SidebarContent>
 
       <SidebarFooter>
-        <button
-          onClick={onLogout}
-          className="flex items-center gap-2 px-3 py-2 text-red-500"
-        >
-          <LogOut size={16} />
-          Logout
-        </button>
+        <div className="border-t p-4">
+          <div className="flex items-center gap-3">
+            <UserAvatar user={user} />
+
+            <div className="flex-1 min-w-0">
+              <p className="font-medium truncate">
+                {user?.name}
+              </p>
+
+              <p className="text-xs text-muted-foreground truncate">
+                @{user?.username}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="outline"
+            className="w-full mt-3"
+            onClick={onLogout}
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            Logout
+          </Button>
+        </div>
       </SidebarFooter>
     </Sidebar>
   );

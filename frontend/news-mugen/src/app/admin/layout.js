@@ -104,12 +104,6 @@ return (
     <main className="flex-1">
       <header className="border-b h-16 flex items-center px-4">
         <SidebarTrigger />
-
-        <div className="ml-auto">
-          <span className="text-sm">
-            {user?.name || user?.username}
-          </span>
-        </div>
       </header>
 
       <div className="p-6">
