@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -10,6 +11,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,6 +22,18 @@ import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function TagsTable({ tags = [], loading = false, onEdit, onDelete }) {
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredTags = useMemo(() => {
+    if (!searchQuery.trim()) return tags;
+    const q = searchQuery.toLowerCase();
+    return tags.filter(
+      (tag) =>
+        tag.name?.toLowerCase().includes(q) ||
+        tag.slug?.toLowerCase().includes(q)
+    );
+  }, [tags, searchQuery]);
+
   if (loading) {
     return (
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -54,6 +68,19 @@ export default function TagsTable({ tags = [], loading = false, onEdit, onDelete
     <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
       {/* accent bar — signature visual dari desain */}
       <div className="h-1 w-full bg-gradient-to-r from-violet-500 to-purple-400" />
+
+      {/* searchbar */}
+      <div className="p-3 border-b border-border">
+        <div className="relative max-w-xs">
+          <Input
+            placeholder="Search tags..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 h-9"
+          />
+        </div>
+      </div>
+
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40">
@@ -65,14 +92,16 @@ export default function TagsTable({ tags = [], loading = false, onEdit, onDelete
           </TableRow>
         </TableHeader>
         <TableBody>
-          {tags.length === 0 ? (
+          {filteredTags.length === 0 ? (
             <TableRow>
               <TableCell colSpan={5} className="h-32 text-center text-muted-foreground text-sm">
-                No tags yet. Create your first tag to get started.
+                {searchQuery
+                  ? `No tags found for "${searchQuery}".`
+                  : "No tags yet. Create your first tag to get started."}
               </TableCell>
             </TableRow>
           ) : (
-            tags.map((tag, idx) => (
+            filteredTags.map((tag, idx) => (
               <TableRow key={tag.id} className="hover:bg-muted/30 transition-colors">
                 <TableCell className="text-center text-muted-foreground text-sm">
                   {idx + 1}
