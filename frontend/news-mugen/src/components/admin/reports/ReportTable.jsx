@@ -1,13 +1,12 @@
-//component/admin/reports/reportTable.js
-
+// components/admin/reports/reportTable.js
 "use client";
 
 import {
   Table, TableBody, TableCell, TableHead,
   TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Badge }   from "@/components/ui/badge";
-import { Button }  from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -16,24 +15,30 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   Eye, MoreHorizontal, CheckCheck, Loader2,
   Trash2, ChevronLeft, ChevronRight,
-  FileText, MessageSquare, Flag,
+  FileText, MessageSquare, Flag, XCircle, AlertCircle,
 } from "lucide-react";
 
+// ✅ Tambahkan REJECTED dan ESCALATED
 const STATUS_STYLE = {
-  PENDING:   "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300",
+  PENDING: "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300",
   REVIEWING: "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300",
-  RESOLVED:  "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300",
+  RESOLVED: "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300",
+  REJECTED: "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300",
+  ESCALATED: "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300",
 };
+
 const STATUS_LABEL = {
-  PENDING:   "Pending",
+  PENDING: "Pending",
   REVIEWING: "Reviewing",
-  RESOLVED:  "Resolved",
+  RESOLVED: "Resolved",
+  REJECTED: "Rejected",
+  ESCALATED: "Escalated",
 };
 
 const PRIORITY_STYLE = {
-  LOW:    "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
+  LOW: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
   MEDIUM: "bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300",
-  HIGH:   "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+  HIGH: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
   URGENT: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
 };
 
@@ -55,7 +60,7 @@ function PriorityBadge({ priority }) {
 }
 
 function ReporterCell({ reporter }) {
-  const name     = reporter?.name ?? reporter?.email ?? "Pengguna";
+  const name = reporter?.name ?? reporter?.email ?? "Pengguna";
   const initials = name.slice(0, 2).toUpperCase();
   return (
     <div className="flex items-center gap-2">
@@ -137,6 +142,11 @@ export function ReportTable({
   reports, loading, pagination, currentPage,
   onPageChange, onView, onStatusChange, onDelete,
 }) {
+  // ✅ Helper untuk mengecek apakah status valid untuk resolve
+  const canResolve = (status) => {
+    return ["RESOLVED", "REJECTED", "ESCALATED"].includes(status);
+  };
+
   return (
     <div className="rounded-md border overflow-hidden">
       <div className="overflow-x-auto">
@@ -211,7 +221,7 @@ export function ReportTable({
                           <span className="sr-only">Menu</span>
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48">
+                      <DropdownMenuContent align="end" className="w-52">
                         <DropdownMenuItem onClick={() => onView(report)}>
                           <Eye className="w-3.5 h-3.5 mr-2" />
                           Lihat detail
@@ -219,17 +229,31 @@ export function ReportTable({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={() => onStatusChange(report.id, "REVIEWING")}
-                          disabled={report.status === "REVIEWING"}
+                          disabled={report.status === "REVIEWING" || report.status === "RESOLVED" || report.status === "REJECTED" || report.status === "ESCALATED"}
                         >
                           <Loader2 className="w-3.5 h-3.5 mr-2" />
                           Tandai reviewing
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => onStatusChange(report.id, "RESOLVED")}
-                          disabled={report.status === "RESOLVED"}
+                          disabled={report.status === "RESOLVED" || report.status === "REJECTED" || report.status === "ESCALATED"}
                         >
                           <CheckCheck className="w-3.5 h-3.5 mr-2" />
-                          Tandai selesai
+                          Tandai resolved
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onStatusChange(report.id, "REJECTED")}
+                          disabled={report.status === "REJECTED" || report.status === "RESOLVED" || report.status === "ESCALATED"}
+                        >
+                          <XCircle className="w-3.5 h-3.5 mr-2" />
+                          Tandai rejected
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => onStatusChange(report.id, "ESCALATED")}
+                          disabled={report.status === "ESCALATED" || report.status === "RESOLVED" || report.status === "REJECTED"}
+                        >
+                          <AlertCircle className="w-3.5 h-3.5 mr-2" />
+                          Tandai escalated
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem

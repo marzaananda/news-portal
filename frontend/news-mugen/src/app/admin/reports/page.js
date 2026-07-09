@@ -1,12 +1,10 @@
-//app/admin/reports/page.js
-
+// app/admin/reports/page.js
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
 import { ReportTable } from "@/components/admin/reports/ReportTable";
 import { ReportDetail } from "@/components/admin/reports/ReportDetail";
 import { ReportStats } from "@/components/admin/reports/ReportStats";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -31,34 +29,36 @@ import { reportService } from "@/service/report.service";
 import { toast } from "sonner";
 
 const STATUS_TABS = [
-  { value: "all",       label: "Semua" },
-  { value: "PENDING",   label: "Pending" },
+  { value: "all", label: "Semua" },
+  { value: "PENDING", label: "Pending" },
   { value: "REVIEWING", label: "Reviewing" },
-  { value: "RESOLVED",  label: "Resolved" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "ESCALATED", label: "Escalated" },
 ];
 
 const PRIORITY_OPTIONS = [
-  { value: "all",    label: "Semua prioritas" },
-  { value: "LOW",    label: "Low" },
+  { value: "all", label: "Semua prioritas" },
+  { value: "LOW", label: "Low" },
   { value: "MEDIUM", label: "Medium" },
-  { value: "HIGH",   label: "High" },
+  { value: "HIGH", label: "High" },
   { value: "URGENT", label: "Urgent" },
 ];
 
 export default function AdminReportsPage() {
-  const [reports, setReports]           = useState([]);
-  const [stats, setStats]               = useState(null);
-  const [categories, setCategories]     = useState([]);
-  const [loading, setLoading]           = useState(true);
+  const [reports, setReports] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selectedReport, setSelectedReport] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [filters, setFilters] = useState({
-    status:     "all",
-    priority:   "all",
+    status: "all",
+    priority: "all",
     categoryId: "all",
-    page:       1,
-    limit:      10,
+    page: 1,
+    limit: 10,
   });
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [pendingCount, setPendingCount] = useState(0);
@@ -67,17 +67,17 @@ export default function AdminReportsPage() {
     setLoading(true);
     try {
       const params = {
-        page:  filters.page,
+        page: filters.page,
         limit: filters.limit,
-        ...(filters.status     !== "all" && { status:     filters.status }),
-        ...(filters.priority   !== "all" && { priority:   filters.priority }),
+        ...(filters.status !== "all" && { status: filters.status }),
+        ...(filters.priority !== "all" && { priority: filters.priority }),
         ...(filters.categoryId !== "all" && { categoryId: filters.categoryId }),
       };
       const res = await reportService.getAllReports(params);
       setReports(res.data ?? []);
       setPagination({
-        total:      res.meta?.total     ?? 0,
-        totalPages: res.meta?.pages     ?? 1,
+        total: res.meta?.total ?? 0,
+        totalPages: res.meta?.pages ?? 1,
       });
     } catch {
       toast.error("Gagal memuat laporan.");
@@ -106,34 +106,80 @@ export default function AdminReportsPage() {
     }
   }, []);
 
-  useEffect(() => { fetchReports(); }, [fetchReports]);
-  useEffect(() => { fetchStats();   }, [fetchStats]);
+  useEffect(() => {
+    fetchReports();
+  }, [fetchReports]);
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
-  const handleTabChange      = (v) => setFilters((p) => ({ ...p, status: v,     page: 1 }));
-  const handlePriorityChange = (v) => setFilters((p) => ({ ...p, priority: v,   page: 1 }));
-  const handleCategoryChange = (v) => setFilters((p) => ({ ...p, categoryId: v, page: 1 }));
-  const handlePageChange     = (v) => setFilters((p) => ({ ...p, page: v }));
+  const handleTabChange = (v) =>
+    setFilters((p) => ({ ...p, status: v, page: 1 }));
+  const handlePriorityChange = (v) =>
+    setFilters((p) => ({ ...p, priority: v, page: 1 }));
+  const handleCategoryChange = (v) =>
+    setFilters((p) => ({ ...p, categoryId: v, page: 1 }));
+  const handlePageChange = (v) => setFilters((p) => ({ ...p, page: v }));
 
+  // ✅ Validasi status sebelum resolve
   const handleResolve = async (id, payload) => {
+    console.log("=== RESOLVE REPORT ===");
+    console.log("ID:", id);
+    console.log("Payload:", payload);
+
+    // ✅ Validasi status
+    const validStatuses = ["RESOLVED", "REJECTED", "ESCALATED"];
+    if (!validStatuses.includes(payload.status)) {
+      toast.error(`Status harus: ${validStatuses.join(", ")}`);
+      return;
+    }
+
+    // ✅ Validasi adminNote
+    if (!payload.adminNote?.trim()) {
+      toast.error("Catatan admin wajib diisi");
+      return;
+    }
+
     try {
-      await reportService.resolveReport(id, payload);
+      const result = await reportService.resolveReport(id, payload);
+      console.log("Resolve result:", result);
+
       toast.success("Laporan berhasil ditangani.");
       setSelectedReport(null);
       fetchReports();
       fetchStats();
-    } catch {
-      toast.error("Gagal memproses laporan.");
+    } catch (error) {
+      console.error("Resolve error:", error);
+      toast.error(error.message || "Gagal memproses laporan.");
     }
   };
 
   const handleStatusChange = async (id, status) => {
     try {
-      await reportService.resolveReport(id, { status });
+      // ✅ Status perubahan untuk PENDING/REVIEWING/RESOLVED saja
+      const validStatuses = ["PENDING", "REVIEWING", "RESOLVED", "REJECTED", "ESCALATED"];
+      if (!validStatuses.includes(status)) {
+        toast.error(`Status tidak valid`);
+        return;
+      }
+
+      // ✅ Jika status RESOLVED/REJECTED/ESCALATED, butuh adminNote
+      const resolveStatuses = ["RESOLVED", "REJECTED", "ESCALATED"];
+      if (resolveStatuses.includes(status)) {
+        toast.warning("Gunakan tombol 'Lihat detail' untuk resolve dengan catatan");
+        return;
+      }
+
+      await reportService.resolveReport(id, { 
+        status, 
+        adminNote: `Status diubah ke ${status} dari dashboard` 
+      });
       toast.success("Status laporan diperbarui.");
       fetchReports();
       fetchStats();
-    } catch {
-      toast.error("Gagal mengubah status.");
+    } catch (error) {
+      console.error("Status change error:", error);
+      toast.error(error.message || "Gagal mengubah status.");
     }
   };
 
@@ -153,13 +199,13 @@ export default function AdminReportsPage() {
   const handleExport = async () => {
     try {
       const blob = await reportService.exportReports({
-        ...(filters.status     !== "all" && { status:     filters.status }),
-        ...(filters.priority   !== "all" && { priority:   filters.priority }),
+        ...(filters.status !== "all" && { status: filters.status }),
+        ...(filters.priority !== "all" && { priority: filters.priority }),
         ...(filters.categoryId !== "all" && { categoryId: filters.categoryId }),
       });
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement("a");
-      a.href     = url;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
       a.download = `reports-${Date.now()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
@@ -193,13 +239,21 @@ export default function AdminReportsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => { fetchReports(); fetchStats(); }}
+            onClick={() => {
+              fetchReports();
+              fetchStats();
+            }}
             className="h-8"
           >
             <RefreshCw className="w-3.5 h-3.5 mr-1.5" />
             Refresh
           </Button>
-          <Button variant="outline" size="sm" onClick={handleExport} className="h-8">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExport}
+            className="h-8"
+          >
             <Download className="w-3.5 h-3.5 mr-1.5" />
             Export CSV
           </Button>
@@ -242,20 +296,30 @@ export default function AdminReportsPage() {
 
           {/* Filter dropdowns */}
           <div className="flex items-center gap-2 flex-wrap">
-            <Select value={filters.priority} onValueChange={handlePriorityChange}>
+            <Select
+              value={filters.priority}
+              onValueChange={handlePriorityChange}
+            >
               <SelectTrigger className="w-[140px] h-8 text-xs">
                 <SelectValue placeholder="Prioritas" />
               </SelectTrigger>
               <SelectContent>
                 {PRIORITY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="text-xs"
+                  >
                     {opt.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
-            <Select value={filters.categoryId} onValueChange={handleCategoryChange}>
+            <Select
+              value={filters.categoryId}
+              onValueChange={handleCategoryChange}
+            >
               <SelectTrigger className="w-[160px] h-8 text-xs">
                 <SelectValue placeholder="Kategori" />
               </SelectTrigger>
@@ -264,7 +328,11 @@ export default function AdminReportsPage() {
                   ? categories
                   : [{ value: "all", label: "Semua kategori" }]
                 ).map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="text-xs"
+                  >
                     {opt.label}
                   </SelectItem>
                 ))}
@@ -289,12 +357,16 @@ export default function AdminReportsPage() {
       </div>
 
       {/* Delete Confirm */}
-      <AlertDialog open={!!deleteTarget} onOpenChange={() => setDeleteTarget(null)}>
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={() => setDeleteTarget(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Hapus laporan?</AlertDialogTitle>
             <AlertDialogDescription>
-              Tindakan ini tidak bisa dibatalkan. Laporan akan dihapus permanen dari sistem.
+              Tindakan ini tidak bisa dibatalkan. Laporan akan dihapus permanen
+              dari sistem.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

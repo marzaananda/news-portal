@@ -1,73 +1,88 @@
 // src/service/report.service.js
-// Disesuaikan dengan backend NestJS report.service.ts
+import { handleResponse } from "@/lib/api-client";
 
-import { API_URL } from "@/lib/api-client";
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+
+/**
+ * Helper untuk API request dengan autentikasi
+ */
+const apiRequest = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("token");
+  
+  console.log("API Request:", {
+    endpoint,
+    method: options.method || "GET",
+    hasToken: !!token,
+    tokenPreview: token ? token.substring(0, 20) + "..." : "null",
+  });
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token && { Authorization: `Bearer ${token}` }),
+    ...(options.headers || {}),
+  };
+
+  const response = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  return handleResponse(response);
+};
 
 export const reportService = {
-  /**
-   * GET /report?page=&limit=&status=&priority=&categoryId=
-   * Response: { success, data: Report[], meta: { page, limit, total, pages } }
-   */
+  // GET all reports
   getAllReports: (params = {}) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== null && v !== "") query.append(k, v);
     });
-    return API_URL(`/report?${query.toString()}`);
+    return apiRequest(`/reports?${query.toString()}`);
   },
 
-  /**
-   * GET /report/stats
-   * Response: { success, data: { total, pending, reviewing, resolved, urgent, byCategory[] } }
-   */
-  getReportStats: () => API_URL("/report/stats"),
+  // GET stats
+  getReportStats: () => apiRequest("/reports/admin/stats"),
 
-  /**
-   * GET /report/:id
-   * Response: { success, data: Report (dengan relasi lengkap) }
-   */
-  getReportById: (id) => API_URL(`/report/${id}`),
+  // GET detail
+  getReportById: (id) => apiRequest(`/reports/${id}`),
 
-  /**
-   * PATCH /report/:id
-   * Body: { status, adminNote, action }
-   * action: 'BAN_USER' | 'DELETE_CONTENT' | 'WARNING' | 'NO_ACTION'
-   * Response: { success, message, data: Report }
-   */
+  // ✅ RESOLVE REPORT - PATCH /reports/:id/resolve
   resolveReport: (id, payload) =>
-    API_URL(`/report/${id}`, {
+    apiRequest(`/reports/${id}/resolve`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
 
-  /**
-   * POST /report/:id/note
-   * Body: { note }
-   * Response: { success, message }
-   */
+  // ✅ ADD NOTE - POST /reports/:id/notes
   addNote: (id, note) =>
-    API_URL(`/report/${id}/note`, {
+    apiRequest(`/reports/${id}/notes`, {
       method: "POST",
       body: JSON.stringify({ note }),
     }),
 
-  /**
-   * DELETE /report/:id  (jika ada endpoint-nya di controller)
-   */
+  // DELETE report
   deleteReport: (id) =>
-    API_URL(`/report/${id}`, { method: "DELETE" }),
+    apiRequest(`/reports/${id}`, { method: "DELETE" }),
 
-  /**
-   * Export CSV — fetch manual karena perlu Blob
-   */
+  // CREATE report
+  createReport: (payload) =>
+    apiRequest("/reports", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // GET categories
+  getCategories: () => apiRequest("/report-categories"),
+
+  // EXPORT CSV
   exportReports: async (params = {}) => {
     const query = new URLSearchParams(params).toString();
-    const auth = JSON.parse(localStorage.getItem("auth") || "{}");
+    const token = localStorage.getItem("token");
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/report/export?${query}`,
+      `${BASE_URL}/reports/export?${query}`,
       {
         headers: {
-          ...(auth.accessToken && { Authorization: `Bearer ${auth.accessToken}` }),
+          ...(token && { Authorization: `Bearer ${token}` }),
         },
       }
     );

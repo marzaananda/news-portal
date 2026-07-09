@@ -1,17 +1,17 @@
-//component/admin/reports/reportDetail.js
-
+// components/admin/reports/ReportDetail.jsx
 "use client";
 
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button }   from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Label }    from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem,
   SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { toast } from "sonner";
 import {
   ArrowLeft, User, FileText, MessageSquare,
   Calendar, Tag, AlertTriangle, ShieldAlert,
@@ -19,22 +19,27 @@ import {
 } from "lucide-react";
 
 // ── Enums sesuai backend ──────────────────────────────────────────────────────
-// ReportAction dari enums/report-status.enum.ts
-// status: PENDING | REVIEWING | RESOLVED
-// action: BAN_USER | DELETE_CONTENT | WARNING | NO_ACTION
-
-const STATUS_OPTIONS = [
-  { value: "PENDING",   label: "Pending" },
-  { value: "REVIEWING", label: "Reviewing" },
-  { value: "RESOLVED",  label: "Resolved" },
+// Status yang valid untuk endpoint resolve: RESOLVED, REJECTED, ESCALATED
+const RESOLVE_STATUS_OPTIONS = [
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "ESCALATED", label: "Escalated" },
 ];
 
-// Mapping action ke label — sesuaikan dengan ReportAction enum di backend-mu
+// Status lengkap untuk ditampilkan di info (tapi tidak semua bisa di-resolve)
+const ALL_STATUS_OPTIONS = [
+  { value: "PENDING", label: "Pending" },
+  { value: "REVIEWING", label: "Reviewing" },
+  { value: "RESOLVED", label: "Resolved" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "ESCALATED", label: "Escalated" },
+];
+
 const ACTION_OPTIONS = [
-  { value: "NO_ACTION",       label: "Tidak ada tindakan",       icon: null },
-  { value: "WARNING",         label: "Kirim peringatan ke user",  icon: TriangleAlert },
-  { value: "DELETE_CONTENT",  label: "Hapus konten",             icon: Trash2 },
-  { value: "BAN_USER",        label: "Ban user",                 icon: Ban },
+  { value: "NO_ACTION", label: "Tidak ada tindakan", icon: null },
+  { value: "WARNING", label: "Kirim peringatan ke user", icon: TriangleAlert },
+  { value: "DELETE_CONTENT", label: "Hapus konten", icon: Trash2 },
+  { value: "BAN_USER", label: "Ban user", icon: Ban },
 ];
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -61,27 +66,59 @@ function InfoRow({ icon: Icon, label, value, valueClass = "" }) {
 }
 
 const PRIORITY_CLASS = {
-  LOW:    "bg-gray-100 text-gray-600",
+  LOW: "bg-gray-100 text-gray-600",
   MEDIUM: "bg-sky-100 text-sky-700",
-  HIGH:   "bg-orange-100 text-orange-700",
+  HIGH: "bg-orange-100 text-orange-700",
   URGENT: "bg-red-100 text-red-700 font-semibold",
 };
 
 // ── main ──────────────────────────────────────────────────────────────────────
 export function ReportDetail({ report, onBack, onResolve }) {
-  const [status,     setStatus]     = useState(report.status ?? "PENDING");
-  const [action,     setAction]     = useState("NO_ACTION");
-  const [adminNote,  setAdminNote]  = useState(report.adminNotes ?? "");
-  const [submitting, setSubmitting] = useState(false);
+  // ✅ Default status ke RESOLVED jika status saat ini tidak valid untuk resolve
+  const defaultResolveStatus = ["RESOLVED", "REJECTED", "ESCALATED"].includes(report.status)
+    ? report.status
+    : "RESOLVED";
 
-  const reporter      = report.reporter;
-  const reportedUser  = report.reportedUser;
+  const [status, setStatus] = useState(defaultResolveStatus);
+  const [action, setAction] = useState("NO_ACTION");
+  const [adminNote, setAdminNote] = useState(report.adminNotes ?? "");
+  const [submitting, setSubmitting] = useState(false);
+  const [noteError, setNoteError] = useState(false);
+
+  const reporter = report.reporter;
+  const reportedUser = report.reportedUser;
 
   const handleSubmit = async () => {
+    // ✅ Validasi adminNote
+    const trimmedNote = adminNote.trim();
+    if (!trimmedNote) {
+      setNoteError(true);
+      toast.error("Catatan admin wajib diisi");
+      return;
+    }
+    setNoteError(false);
+
+    // ✅ Validasi status
+    const validStatuses = ["RESOLVED", "REJECTED", "ESCALATED"];
+    if (!validStatuses.includes(status)) {
+      toast.error(`Status harus salah satu: ${validStatuses.join(", ")}`);
+      return;
+    }
+
     setSubmitting(true);
-    // Payload sesuai ResolveReportDto: { status, adminNote, action }
-    await onResolve(report.id, { status, adminNote, action });
-    setSubmitting(false);
+    try {
+      await onResolve(report.id, { 
+        status, 
+        adminNote: trimmedNote, 
+        action 
+      });
+      toast.success("Laporan berhasil diproses");
+    } catch (error) {
+      console.error("Submit error:", error);
+      toast.error(error.message || "Gagal memproses laporan");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -109,7 +146,6 @@ export function ReportDetail({ report, onBack, onResolve }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* ── Kiri: info lengkap ─────────────────────────────────────────── */}
         <div className="lg:col-span-2 space-y-4">
-
           {/* Info laporan */}
           <Card>
             <CardHeader className="pb-3">
@@ -119,16 +155,16 @@ export function ReportDetail({ report, onBack, onResolve }) {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <InfoRow icon={Tag}      label="Kategori"    value={report.category?.name} />
-              <InfoRow icon={User}     label="Pelapor"     value={`${reporter?.name ?? "—"} (${reporter?.email ?? ""})`} />
-              <InfoRow icon={Calendar} label="Dilaporkan"  value={formatDate(report.createdAt)} />
+              <InfoRow icon={Tag} label="Kategori" value={report.category?.name} />
+              <InfoRow icon={User} label="Pelapor" value={`${reporter?.name ?? "—"} (${reporter?.email ?? ""})`} />
+              <InfoRow icon={Calendar} label="Dilaporkan" value={formatDate(report.createdAt)} />
               <InfoRow
                 icon={AlertTriangle}
                 label="Status"
                 value={report.status}
                 valueClass={
-                  report.status === "PENDING"   ? "text-amber-600" :
-                  report.status === "REVIEWING" ? "text-blue-600"  :
+                  report.status === "PENDING" ? "text-amber-600" :
+                  report.status === "REVIEWING" ? "text-blue-600" :
                   "text-emerald-600"
                 }
               />
@@ -212,9 +248,9 @@ export function ReportDetail({ report, onBack, onResolve }) {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <InfoRow icon={User}          label="Nama"   value={reportedUser.name} />
-                <InfoRow icon={Tag}           label="Email"  value={reportedUser.email} />
-                <InfoRow icon={ShieldAlert}   label="Role"   value={reportedUser.role} />
+                <InfoRow icon={User} label="Nama" value={reportedUser.name} />
+                <InfoRow icon={Tag} label="Email" value={reportedUser.email} />
+                <InfoRow icon={ShieldAlert} label="Role" value={reportedUser.role} />
                 <InfoRow
                   icon={CheckCheck}
                   label="Status akun"
@@ -250,26 +286,32 @@ export function ReportDetail({ report, onBack, onResolve }) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-
-              {/* Status */}
+              {/* Status - HANYA yang valid untuk resolve */}
               <div className="space-y-1.5">
-                <Label className="text-xs text-muted-foreground">Ubah status</Label>
+                <Label className="text-xs text-muted-foreground">
+                  Status <span className="text-red-500">*</span>
+                </Label>
                 <Select value={status} onValueChange={setStatus}>
                   <SelectTrigger className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {STATUS_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                    {RESOLVE_STATUS_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
+                        {o.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-[10px] text-muted-foreground">
+                  Hanya status yang valid untuk resolve: RESOLVED, REJECTED, ESCALATED
+                </p>
               </div>
 
-              {/* Action — sesuai ReportAction enum */}
+              {/* Action */}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
-                  Tindakan (hanya berlaku saat RESOLVED)
+                  Tindakan
                 </Label>
                 <Select value={action} onValueChange={setAction}>
                   <SelectTrigger className="h-8 text-sm">
@@ -283,6 +325,9 @@ export function ReportDetail({ report, onBack, onResolve }) {
                     ))}
                   </SelectContent>
                 </Select>
+                <p className="text-[10px] text-muted-foreground">
+                  Hanya berlaku saat status RESOLVED
+                </p>
               </div>
 
               {/* Warning saat action berbahaya */}
@@ -295,18 +340,24 @@ export function ReportDetail({ report, onBack, onResolve }) {
                 </div>
               )}
 
-              {/* Catatan admin */}
+              {/* Catatan admin - WAJIB */}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
-                  Catatan admin{" "}
-                  <span className="text-[10px]">(tidak terlihat pengguna)</span>
+                  Catatan admin <span className="text-red-500">*</span>
+                  <span className="text-[10px] text-muted-foreground ml-1">(wajib diisi)</span>
                 </Label>
                 <Textarea
                   placeholder="Tulis catatan tindakan..."
                   value={adminNote}
-                  onChange={(e) => setAdminNote(e.target.value)}
-                  className="text-sm min-h-[100px] resize-none"
+                  onChange={(e) => {
+                    setAdminNote(e.target.value);
+                    if (e.target.value.trim()) setNoteError(false);
+                  }}
+                  className={`text-sm min-h-[100px] resize-none ${noteError ? "border-red-500 focus:ring-red-500" : ""}`}
                 />
+                {noteError && (
+                  <p className="text-xs text-red-500">Catatan admin harus diisi</p>
+                )}
               </div>
 
               <Button

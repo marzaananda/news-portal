@@ -1,6 +1,5 @@
-// src/modules/report/report.service.ts - Full version without _count
-
-import { Injectable, NotFoundException } from '@nestjs/common';
+// src/modules/report/report.service.ts
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateReportDto } from './dto/create-report.dto';
 import { ResolveReportDto } from './dto/resolve-report.dto';
@@ -9,93 +8,132 @@ import { ReportAction } from './enums/report-status.enum';
 
 @Injectable()
 export class ReportService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private prisma: PrismaService) { }
 
   // USER: Buat laporan baru
   async createReport(userId: string, createReportDto: CreateReportDto, ipAddress: string, userAgent: string) {
-    const { reportedUserId, articleId, commentId, categoryId, title, description, evidence, priority } = createReportDto;
+    console.log('=== CREATE REPORT START ===');
+    console.log('User ID:', userId);
+    console.log('CreateReportDto:', JSON.stringify(createReportDto, null, 2));
+    console.log('IP Address:', ipAddress);
+    console.log('User Agent:', userAgent);
 
-    // Validasi: minimal satu target yang dilapor
-    if (!reportedUserId && !articleId && !commentId) {
-      throw new Error('Must specify at least one target (user, article, or comment)');
-    }
+    try {
+      const { reportedUserId, articleId, commentId, categoryId, title, description, evidence, priority } = createReportDto;
 
-    // Validasi target yang dilapor
-    if (reportedUserId) {
-      const userExists = await this.prisma.user.findUnique({ where: { id: reportedUserId } });
-      if (!userExists) throw new NotFoundException('Reported user not found');
-    }
-
-    if (articleId) {
-      const articleExists = await this.prisma.article.findUnique({ where: { id: articleId } });
-      if (!articleExists) throw new NotFoundException('Article not found');
-    }
-
-    if (commentId) {
-      const commentExists = await this.prisma.comment.findUnique({ where: { id: commentId } });
-      if (!commentExists) throw new NotFoundException('Comment not found');
-    }
-
-    // Cek apakah user sudah pernah report target yang sama
-    const existingReport = await this.prisma.report.findFirst({
-      where: {
-        reporterId: userId,
-        OR: [
-          { reportedUserId },
-          { articleId },
-          { commentId },
-        ],
-        status: { in: ['PENDING', 'REVIEWING'] }
+      // Validasi: minimal satu target yang dilapor
+      if (!reportedUserId && !articleId && !commentId) {
+        console.log('ERROR: No target specified');
+        throw new BadRequestException('Must specify at least one target (user, article, or comment)');
       }
-    });
 
-    if (existingReport) {
-      throw new Error('You already have an active report for this content');
-    }
+      // Validasi categoryId
+      console.log('Checking category:', categoryId);
+      const categoryExists = await this.prisma.reportCategory.findUnique({
+        where: { id: categoryId }
+      });
+      console.log('Category exists:', !!categoryExists);
 
-    // Buat laporan
-    const report = await this.prisma.report.create({
-      data: {
-        reporterId: userId,
-        reportedUserId,
-        articleId,
-        commentId,
-        categoryId,
-        title,
-        description,
-        evidence,
-        priority: priority || 'MEDIUM',
-        status: 'PENDING',
-        ipAddress,
-        userAgent,
-      },
-      include: {
-        category: true,
-        reporter: {
-          select: { id: true, name: true, email: true }
+      if (!categoryExists) {
+        console.log('ERROR: Category not found');
+        throw new BadRequestException('Category not found');
+      }
+
+      // Validasi target yang dilapor
+      if (reportedUserId) {
+        console.log('Checking reported user:', reportedUserId);
+        const userExists = await this.prisma.user.findUnique({ where: { id: reportedUserId } });
+        console.log('Reported user exists:', !!userExists);
+        if (!userExists) throw new NotFoundException('Reported user not found');
+      }
+
+      if (articleId) {
+        console.log('Checking article:', articleId);
+        const articleExists = await this.prisma.article.findUnique({ where: { id: articleId } });
+        console.log('Article exists:', !!articleExists);
+        if (!articleExists) throw new NotFoundException('Article not found');
+      }
+
+      if (commentId) {
+        console.log('Checking comment:', commentId);
+        const commentExists = await this.prisma.comment.findUnique({ where: { id: commentId } });
+        console.log('Comment exists:', !!commentExists);
+        if (!commentExists) throw new NotFoundException('Comment not found');
+      }
+
+      // Cek apakah user sudah pernah report target yang sama
+      console.log('Checking existing report...');
+      const existingReport = await this.prisma.report.findFirst({
+        where: {
+          reporterId: userId,
+          OR: [
+            { reportedUserId },
+            { articleId },
+            { commentId },
+          ],
+          status: { in: ['PENDING', 'REVIEWING'] }
         }
-      }
-    });
+      });
+      console.log('Existing report found:', !!existingReport);
 
-    console.log(`[NEW REPORT] ${report.id} - Priority: ${report.priority}`);
-
-    return {
-      success: true,
-      message: 'Report submitted successfully. Our team will review it shortly.',
-      data: {
-        reportId: report.id,
-        referenceCode: report.id.slice(0, 8).toUpperCase(),
-        status: report.status,
+      if (existingReport) {
+        throw new BadRequestException('You already have an active report for this content');
       }
-    };
+
+      // Buat laporan
+      console.log('Creating report...');
+      const report = await this.prisma.report.create({
+        data: {
+          reporterId: userId,
+          reportedUserId,
+          articleId,
+          commentId,
+          categoryId,
+          title,
+          description,
+          evidence,
+          priority: priority || 'MEDIUM',
+          status: 'PENDING',
+          ipAddress,
+          userAgent,
+        },
+        include: {
+          category: true,
+          reporter: {
+            select: { id: true, name: true, email: true }
+          }
+        }
+      });
+
+      console.log('[NEW REPORT]', report.id, '- Priority:', report.priority);
+      console.log('=== CREATE REPORT SUCCESS ===');
+
+      return {
+        success: true,
+        message: 'Report submitted successfully. Our team will review it shortly.',
+        data: {
+          reportId: report.id,
+          referenceCode: report.id.slice(0, 8).toUpperCase(),
+          status: report.status,
+        }
+      };
+    } catch (error) {
+      // ✅ TypeScript error handling - cast error ke Error
+      const err = error as Error;
+      console.error('=== CREATE REPORT ERROR ===');
+      console.error('Error message:', err.message);
+      console.error('Error stack:', err.stack);
+      console.error('Error name:', err.name);
+      throw error;
+    }
   }
 
   // ADMIN: Lihat semua report (dengan filter)
   async getReports(
-    status?: string, 
-    priority?: string, 
+    status?: string,
+    priority?: string,
     categoryId?: string,
-    page: number = 1, 
+    page: number = 1,
     limit: number = 20
   ) {
     const skip = (page - 1) * limit;
@@ -190,9 +228,6 @@ export class ReportService {
       throw new NotFoundException('Report not found');
     }
 
-    const oldStatus = report.status;
-
-    // Lakukan action yang diperlukan berdasarkan resolusi
     if (status === 'RESOLVED') {
       switch (action) {
         case ReportAction.BAN_USER:
@@ -217,13 +252,11 @@ export class ReportService {
           }
           break;
         case ReportAction.WARNING:
-          // Log warning
           console.log(`WARNING issued to user ${report.reportedUserId}: ${adminNote}`);
           break;
       }
     }
 
-    // Update report
     const updatedReport = await this.prisma.report.update({
       where: { id: reportId },
       data: {
@@ -251,10 +284,9 @@ export class ReportService {
       throw new NotFoundException('Report not found');
     }
 
-    // Update adminNotes dengan menambahkan note baru
     const existingNotes = report.adminNotes || '';
     const newNote = `[${new Date().toISOString()}] Admin ${adminId}: ${addNoteDto.note}\n`;
-    
+
     await this.prisma.report.update({
       where: { id: reportId },
       data: {
@@ -270,12 +302,22 @@ export class ReportService {
 
   // ADMIN: Get report statistics
   async getReportStats() {
-    const [total, pending, reviewing, resolved, urgent] = await Promise.all([
+    const [
+      total,
+      pending,
+      reviewing,
+      resolved,
+      rejected,
+      escalated,
+      urgent,
+    ] = await Promise.all([
       this.prisma.report.count(),
       this.prisma.report.count({ where: { status: 'PENDING' } }),
       this.prisma.report.count({ where: { status: 'REVIEWING' } }),
       this.prisma.report.count({ where: { status: 'RESOLVED' } }),
-      this.prisma.report.count({ where: { priority: 'URGENT' } })
+      this.prisma.report.count({ where: { status: 'REJECTED' } }),
+      this.prisma.report.count({ where: { status: 'ESCALATED' } }),
+      this.prisma.report.count({ where: { priority: 'URGENT' } }),
     ]);
 
     const byCategory = await this.prisma.report.groupBy({
@@ -292,12 +334,14 @@ export class ReportService {
         pending,
         reviewing,
         resolved,
+        rejected,
+        escalated,
         urgent,
         byCategory: byCategory.map(item => ({
           category: categories.find(c => c.id === item.categoryId)?.name || 'Unknown',
-          count: item._count
-        }))
-      }
+          count: item._count,
+        })),
+      },
     };
   }
 }
