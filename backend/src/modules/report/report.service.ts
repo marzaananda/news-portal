@@ -15,54 +15,41 @@ export class ReportService {
     console.log('=== CREATE REPORT START ===');
     console.log('User ID:', userId);
     console.log('CreateReportDto:', JSON.stringify(createReportDto, null, 2));
-    console.log('IP Address:', ipAddress);
-    console.log('User Agent:', userAgent);
 
     try {
       const { reportedUserId, articleId, commentId, categoryId, title, description, evidence, priority } = createReportDto;
 
       // Validasi: minimal satu target yang dilapor
       if (!reportedUserId && !articleId && !commentId) {
-        console.log('ERROR: No target specified');
         throw new BadRequestException('Must specify at least one target (user, article, or comment)');
       }
 
       // Validasi categoryId
-      console.log('Checking category:', categoryId);
       const categoryExists = await this.prisma.reportCategory.findUnique({
         where: { id: categoryId }
       });
-      console.log('Category exists:', !!categoryExists);
 
       if (!categoryExists) {
-        console.log('ERROR: Category not found');
         throw new BadRequestException('Category not found');
       }
 
       // Validasi target yang dilapor
       if (reportedUserId) {
-        console.log('Checking reported user:', reportedUserId);
         const userExists = await this.prisma.user.findUnique({ where: { id: reportedUserId } });
-        console.log('Reported user exists:', !!userExists);
         if (!userExists) throw new NotFoundException('Reported user not found');
       }
 
       if (articleId) {
-        console.log('Checking article:', articleId);
         const articleExists = await this.prisma.article.findUnique({ where: { id: articleId } });
-        console.log('Article exists:', !!articleExists);
         if (!articleExists) throw new NotFoundException('Article not found');
       }
 
       if (commentId) {
-        console.log('Checking comment:', commentId);
         const commentExists = await this.prisma.comment.findUnique({ where: { id: commentId } });
-        console.log('Comment exists:', !!commentExists);
         if (!commentExists) throw new NotFoundException('Comment not found');
       }
 
       // Cek apakah user sudah pernah report target yang sama
-      console.log('Checking existing report...');
       const existingReport = await this.prisma.report.findFirst({
         where: {
           reporterId: userId,
@@ -74,14 +61,12 @@ export class ReportService {
           status: { in: ['PENDING', 'REVIEWING'] }
         }
       });
-      console.log('Existing report found:', !!existingReport);
 
       if (existingReport) {
         throw new BadRequestException('You already have an active report for this content');
       }
 
       // Buat laporan
-      console.log('Creating report...');
       const report = await this.prisma.report.create({
         data: {
           reporterId: userId,
@@ -105,8 +90,18 @@ export class ReportService {
         }
       });
 
+      // ✅ TAMBAHKAN HISTORY - CREATED
+      await this.prisma.reportHistory.create({
+        data: {
+          reportId: report.id,
+          action: 'CREATED',
+          newStatus: 'PENDING',
+          performedBy: userId,
+          note: 'Report submitted by user',
+        }
+      });
+
       console.log('[NEW REPORT]', report.id, '- Priority:', report.priority);
-      console.log('=== CREATE REPORT SUCCESS ===');
 
       return {
         success: true,
@@ -118,12 +113,9 @@ export class ReportService {
         }
       };
     } catch (error) {
-      // ✅ TypeScript error handling - cast error ke Error
       const err = error as Error;
       console.error('=== CREATE REPORT ERROR ===');
       console.error('Error message:', err.message);
-      console.error('Error stack:', err.stack);
-      console.error('Error name:', err.name);
       throw error;
     }
   }
@@ -162,6 +154,10 @@ export class ReportService {
           },
           comment: {
             select: { id: true, content: true }
+          },
+          // ✅ TAMBAHKAN HISTORY COUNT (opsional)
+          _count: {
+            select: { history: true }
           }
         }
       }),
@@ -180,7 +176,7 @@ export class ReportService {
     };
   }
 
-  // ADMIN: Lihat detail report
+  // ADMIN: Lihat detail report (termasuk history)
   async getReportDetail(reportId: string) {
     const report = await this.prisma.report.findUnique({
       where: { id: reportId },
@@ -197,6 +193,10 @@ export class ReportService {
         },
         comment: {
           select: { id: true, content: true, createdAt: true, user: true }
+        },
+        // ✅ TAMBAHKAN HISTORY (diurutkan dari yang terbaru)
+        history: {
+          orderBy: { createdAt: 'desc' }
         }
       }
     });
@@ -228,6 +228,9 @@ export class ReportService {
       throw new NotFoundException('Report not found');
     }
 
+    const oldStatus = report.status;
+
+    // Lakukan action berdasarkan resolusi
     if (status === 'RESOLVED') {
       switch (action) {
         case ReportAction.BAN_USER:
@@ -257,6 +260,7 @@ export class ReportService {
       }
     }
 
+    // Update report
     const updatedReport = await this.prisma.report.update({
       where: { id: reportId },
       data: {
@@ -264,6 +268,18 @@ export class ReportService {
         adminNotes: adminNote,
         resolvedBy: adminId,
         resolvedAt: status === 'RESOLVED' ? new Date() : undefined
+      }
+    });
+
+    // ✅ TAMBAHKAN HISTORY - STATUS CHANGED
+    await this.prisma.reportHistory.create({
+      data: {
+        reportId,
+        action: status === 'RESOLVED' ? 'RESOLVED' : 'STATUS_CHANGED',
+        oldStatus,
+        newStatus: status,
+        note: adminNote,
+        performedBy: adminId,
       }
     });
 
@@ -291,6 +307,16 @@ export class ReportService {
       where: { id: reportId },
       data: {
         adminNotes: existingNotes + newNote
+      }
+    });
+
+    // ✅ TAMBAHKAN HISTORY - NOTE ADDED
+    await this.prisma.reportHistory.create({
+      data: {
+        reportId,
+        action: 'NOTE_ADDED',
+        note: addNoteDto.note,
+        performedBy: adminId,
       }
     });
 

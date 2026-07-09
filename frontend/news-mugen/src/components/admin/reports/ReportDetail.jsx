@@ -20,14 +20,14 @@ import {
 
 // ── Enums sesuai backend ──────────────────────────────────────────────────────
 // Status yang valid untuk endpoint resolve: RESOLVED, REJECTED, ESCALATED
-const RESOLVE_STATUS_OPTIONS = [
+const  ALL_STATUS_OPTIONS = [
   { value: "RESOLVED", label: "Resolved" },
   { value: "REJECTED", label: "Rejected" },
   { value: "ESCALATED", label: "Escalated" },
 ];
 
 // Status lengkap untuk ditampilkan di info (tapi tidak semua bisa di-resolve)
-const ALL_STATUS_OPTIONS = [
+const RESOLVE_STATUS_OPTIONS = [
   { value: "PENDING", label: "Pending" },
   { value: "REVIEWING", label: "Reviewing" },
   { value: "RESOLVED", label: "Resolved" },
