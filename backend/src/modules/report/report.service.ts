@@ -119,7 +119,58 @@ export class ReportService {
       throw error;
     }
   }
+  async updateStatus(reportId: string, adminId: string, status: string, adminNote?: string) {
+    console.log('=== UPDATE STATUS ===');
+    console.log('Report ID:', reportId);
+    console.log('New Status:', status);
+    console.log('Admin ID:', adminId);
+    console.log('Admin Note:', adminNote);
 
+    const report = await this.prisma.report.findUnique({
+      where: { id: reportId }
+    });
+
+    if (!report) {
+      throw new NotFoundException('Report not found');
+    }
+
+    // ✅ Validasi: hanya PENDING dan REVIEWING
+    const validStatuses = ['PENDING', 'REVIEWING'];
+    if (!validStatuses.includes(status)) {
+      throw new BadRequestException(`Status must be one of: ${validStatuses.join(', ')}`);
+    }
+
+    const oldStatus = report.status;
+
+    // Update report
+    const updatedReport = await this.prisma.report.update({
+      where: { id: reportId },
+      data: {
+        status,
+        adminNotes: adminNote
+          ? (report.adminNotes || '') + `[${new Date().toISOString()}] Admin ${adminId}: ${adminNote}\n`
+          : report.adminNotes,
+      }
+    });
+
+    // ✅ Tambahkan history
+    await this.prisma.reportHistory.create({
+      data: {
+        reportId,
+        action: 'STATUS_CHANGED',
+        oldStatus,
+        newStatus: status,
+        note: adminNote || `Status changed from ${oldStatus} to ${status}`,
+        performedBy: adminId,
+      }
+    });
+
+    return {
+      success: true,
+      message: `Report status updated to ${status}`,
+      data: updatedReport
+    };
+  }
   // ADMIN: Lihat semua report (dengan filter)
   async getReports(
     status?: string,

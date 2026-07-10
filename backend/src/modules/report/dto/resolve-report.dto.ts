@@ -12,5 +12,6 @@ export class ResolveReportDto {
 
   @IsString()
   @IsOptional()
-  action?: string; // BAN_USER, DELETE_CONTENT, WARNING, NONE
+  @IsIn(['BAN_USER', 'DELETE_CONTENT', 'WARNING', 'NO_ACTION'])
+  action?: string;
 }

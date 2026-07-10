@@ -10,6 +10,7 @@ import {
   Request,
   HttpCode,
   HttpStatus,
+  BadRequestException,
 } from '@nestjs/common';
 import { ReportService } from './report.service';
 import { CreateReportDto } from './dto/create-report.dto';
@@ -52,7 +53,25 @@ export class ReportController {
     return this.reportService.getReportDetail(id);
   }
 
-  // ADMIN: Update status report
+  // ✅ NEW: Update status biasa (PENDING, REVIEWING)
+  @Patch(':id/status')
+  @Roles(Role.ADMIN)
+  async updateStatus(
+    @Param('id') id: string,
+    @Body('status') status: string,
+    @Body('adminNote') adminNote: string,
+    @Request() req,
+  ) {
+    // Validasi status
+    const validStatuses = ['PENDING', 'REVIEWING'];
+    if (!validStatuses.includes(status)) {
+      throw new BadRequestException(`Status must be one of: ${validStatuses.join(', ')}`);
+    }
+
+    return this.reportService.updateStatus(id, req.user.id, status, adminNote);
+  }
+
+  // ✅ Update status final (RESOLVED, REJECTED, ESCALATED) - tetap sama
   @Patch(':id/resolve')
   @Roles(Role.ADMIN)
   async resolveReport(
