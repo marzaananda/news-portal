@@ -42,6 +42,8 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4">
       <ThemeProvider>
         <LoginForm
+          logoSrc="/logo1.png"
+          logoDarkSrc="/logo2.png"
           emailOrUsername={emailOrUsername}
           setEmailOrUsername={setEmailOrUsername}
           password={password}

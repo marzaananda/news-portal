@@ -17,22 +17,16 @@ import {
   Calendar, Tag, AlertTriangle, ShieldAlert,
   CheckCheck, TriangleAlert, Ban, UserX, Trash2,
 } from "lucide-react";
+// ✅ TAMBAHKAN IMPORT INI
+import { reportService } from "@/service/report.service";
 
-// ── Enums sesuai backend ──────────────────────────────────────────────────────
-// Status yang valid untuk endpoint resolve: RESOLVED, REJECTED, ESCALATED
-const  ALL_STATUS_OPTIONS = [
-  { value: "RESOLVED", label: "Resolved" },
-  { value: "REJECTED", label: "Rejected" },
-  { value: "ESCALATED", label: "Escalated" },
-];
-
-// Status lengkap untuk ditampilkan di info (tapi tidak semua bisa di-resolve)
-const RESOLVE_STATUS_OPTIONS = [
-  { value: "PENDING", label: "Pending" },
-  { value: "REVIEWING", label: "Reviewing" },
-  { value: "RESOLVED", label: "Resolved" },
-  { value: "REJECTED", label: "Rejected" },
-  { value: "ESCALATED", label: "Escalated" },
+// ── STATUS OPTIONS ──────────────────────────────────────────────────────────
+const STATUS_OPTIONS = [
+  { value: "PENDING", label: "Pending", color: "text-amber-600" },
+  { value: "REVIEWING", label: "Reviewing", color: "text-blue-600" },
+  { value: "RESOLVED", label: "Resolved", color: "text-emerald-600" },
+  { value: "REJECTED", label: "Rejected", color: "text-red-600" },
+  { value: "ESCALATED", label: "Escalated", color: "text-purple-600" },
 ];
 
 const ACTION_OPTIONS = [
@@ -72,14 +66,24 @@ const PRIORITY_CLASS = {
   URGENT: "bg-red-100 text-red-700 font-semibold",
 };
 
+function StatusBadge({ status }) {
+  const styles = {
+    PENDING: "bg-amber-100 text-amber-700",
+    REVIEWING: "bg-blue-100 text-blue-700",
+    RESOLVED: "bg-emerald-100 text-emerald-700",
+    REJECTED: "bg-red-100 text-red-700",
+    ESCALATED: "bg-purple-100 text-purple-700",
+  };
+  return (
+    <span className={`px-2 py-1 rounded-full text-xs font-medium ${styles[status] || "bg-gray-100 text-gray-700"}`}>
+      {status || "Unknown"}
+    </span>
+  );
+}
+
 // ── main ──────────────────────────────────────────────────────────────────────
 export function ReportDetail({ report, onBack, onResolve }) {
-  // ✅ Default status ke RESOLVED jika status saat ini tidak valid untuk resolve
-  const defaultResolveStatus = ["RESOLVED", "REJECTED", "ESCALATED"].includes(report.status)
-    ? report.status
-    : "RESOLVED";
-
-  const [status, setStatus] = useState(defaultResolveStatus);
+  const [status, setStatus] = useState(report.status || "PENDING");
   const [action, setAction] = useState("NO_ACTION");
   const [adminNote, setAdminNote] = useState(report.adminNotes ?? "");
   const [submitting, setSubmitting] = useState(false);
@@ -87,6 +91,8 @@ export function ReportDetail({ report, onBack, onResolve }) {
 
   const reporter = report.reporter;
   const reportedUser = report.reportedUser;
+
+  const isFinalStatus = ["RESOLVED", "REJECTED", "ESCALATED"].includes(status);
 
   const handleSubmit = async () => {
     // ✅ Validasi adminNote
@@ -99,20 +105,49 @@ export function ReportDetail({ report, onBack, onResolve }) {
     setNoteError(false);
 
     // ✅ Validasi status
-    const validStatuses = ["RESOLVED", "REJECTED", "ESCALATED"];
-    if (!validStatuses.includes(status)) {
-      toast.error(`Status harus salah satu: ${validStatuses.join(", ")}`);
+    const finalStatuses = ["RESOLVED", "REJECTED", "ESCALATED"];
+    const isFinal = finalStatuses.includes(status);
+
+    // ✅ Jika status final, action WAJIB
+    if (isFinal && action === "NO_ACTION") {
+      toast.warning("Pilih tindakan yang diambil untuk status final");
       return;
     }
 
     setSubmitting(true);
     try {
-      await onResolve(report.id, { 
-        status, 
-        adminNote: trimmedNote, 
-        action 
-      });
-      toast.success("Laporan berhasil diproses");
+      let result;
+
+      if (isFinal) {
+        // ✅ Panggil endpoint /resolve untuk status final
+        console.log('Calling resolveReport:', { status, adminNote: trimmedNote, action });
+        result = await reportService.resolveReport(report.id, {
+          status,
+          adminNote: trimmedNote,
+          action,
+        });
+      } else {
+        // ✅ Panggil endpoint /status untuk PENDING/REVIEWING
+        console.log('Calling updateStatus:', { status, adminNote: trimmedNote });
+        result = await reportService.updateStatus(report.id, {
+          status,
+          adminNote: trimmedNote,
+        });
+      }
+
+      console.log('Submit result:', result);
+      toast.success(`Status laporan berhasil diubah menjadi ${status}`);
+
+      // ✅ Panggil onResolve dengan data yang benar
+      if (onResolve) {
+        await onResolve(report.id, {
+          status,
+          adminNote: trimmedNote,
+          action: isFinal ? action : undefined,
+        });
+      }
+
+      onBack(); // Kembali ke daftar
     } catch (error) {
       console.error("Submit error:", error);
       toast.error(error.message || "Gagal memproses laporan");
@@ -161,12 +196,8 @@ export function ReportDetail({ report, onBack, onResolve }) {
               <InfoRow
                 icon={AlertTriangle}
                 label="Status"
-                value={report.status}
-                valueClass={
-                  report.status === "PENDING" ? "text-amber-600" :
-                  report.status === "REVIEWING" ? "text-blue-600" :
-                  "text-emerald-600"
-                }
+                value={<StatusBadge status={report.status} />}
+                valueClass=""
               />
               {report.resolvedAt && (
                 <InfoRow icon={CheckCheck} label="Diselesaikan" value={formatDate(report.resolvedAt)} />
@@ -286,32 +317,36 @@ export function ReportDetail({ report, onBack, onResolve }) {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Status - HANYA yang valid untuk resolve */}
+              {/* Status */}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
-                  Status <span className="text-red-500">*</span>
+                  Ubah Status <span className="text-red-500">*</span>
                 </Label>
                 <Select value={status} onValueChange={setStatus}>
                   <SelectTrigger className="h-8 text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {RESOLVE_STATUS_OPTIONS.map((o) => (
+                    {STATUS_OPTIONS.map((o) => (
                       <SelectItem key={o.value} value={o.value}>
-                        {o.label}
+                        <span className={o.color}>{o.label}</span>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <p className="text-[10px] text-muted-foreground">
-                  Hanya status yang valid untuk resolve: RESOLVED, REJECTED, ESCALATED
+                  {status === "PENDING" && "⏳ Menunggu review"}
+                  {status === "REVIEWING" && "🔍 Sedang direview"}
+                  {status === "RESOLVED" && "✅ Selesai, ada tindakan"}
+                  {status === "REJECTED" && "❌ Ditolak, tidak terbukti"}
+                  {status === "ESCALATED" && "⚠️ Diteruskan ke pihak berwajib"}
                 </p>
               </div>
 
               {/* Action */}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
-                  Tindakan
+                  Tindakan {isFinalStatus && <span className="text-red-500">*</span>}
                 </Label>
                 <Select value={action} onValueChange={setAction}>
                   <SelectTrigger className="h-8 text-sm">
@@ -326,13 +361,15 @@ export function ReportDetail({ report, onBack, onResolve }) {
                   </SelectContent>
                 </Select>
                 <p className="text-[10px] text-muted-foreground">
-                  Hanya berlaku saat status RESOLVED
+                  {isFinalStatus
+                    ? "⚠️ Wajib pilih tindakan untuk status final"
+                    : "Tindakan akan berlaku jika status diubah ke RESOLVED"}
                 </p>
               </div>
 
-              {/* Warning saat action berbahaya */}
+              {/* Warning */}
               {(action === "BAN_USER" || action === "DELETE_CONTENT") && (
-                <div className="rounded-md border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20 p-3 text-xs text-amber-800 dark:text-amber-300 flex gap-1.5">
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 flex gap-1.5">
                   <TriangleAlert className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
                   {action === "BAN_USER"
                     ? "User akan langsung di-ban saat kamu klik Simpan."
@@ -340,11 +377,10 @@ export function ReportDetail({ report, onBack, onResolve }) {
                 </div>
               )}
 
-              {/* Catatan admin - WAJIB */}
+              {/* Catatan admin */}
               <div className="space-y-1.5">
                 <Label className="text-xs text-muted-foreground">
                   Catatan admin <span className="text-red-500">*</span>
-                  <span className="text-[10px] text-muted-foreground ml-1">(wajib diisi)</span>
                 </Label>
                 <Textarea
                   placeholder="Tulis catatan tindakan..."
@@ -353,7 +389,7 @@ export function ReportDetail({ report, onBack, onResolve }) {
                     setAdminNote(e.target.value);
                     if (e.target.value.trim()) setNoteError(false);
                   }}
-                  className={`text-sm min-h-[100px] resize-none ${noteError ? "border-red-500 focus:ring-red-500" : ""}`}
+                  className={`text-sm min-h-[100px] resize-none ${noteError ? "border-red-500" : ""}`}
                 />
                 {noteError && (
                   <p className="text-xs text-red-500">Catatan admin harus diisi</p>
@@ -365,8 +401,16 @@ export function ReportDetail({ report, onBack, onResolve }) {
                 onClick={handleSubmit}
                 disabled={submitting}
               >
-                {submitting ? "Menyimpan..." : "Simpan tindakan"}
+                {submitting ? "Menyimpan..." : "Simpan perubahan"}
               </Button>
+
+              {/* Info status saat ini */}
+              <div className="mt-3 p-3 bg-muted/30 rounded-md text-xs text-muted-foreground">
+                <p className="font-medium">Status saat ini: <StatusBadge status={report.status} /></p>
+                {report.resolvedAt && (
+                  <p className="mt-1">Diselesaikan: {formatDate(report.resolvedAt)}</p>
+                )}
+              </div>
             </CardContent>
           </Card>
         </div>

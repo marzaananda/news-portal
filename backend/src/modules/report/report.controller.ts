@@ -21,7 +21,7 @@ import { Role } from '../../common/enums/role.enum';
 
 @Controller('reports')
 export class ReportController {
-  constructor(private readonly reportService: ReportService) {}
+  constructor(private readonly reportService: ReportService) { }
 
   // USER: Buat laporan
   @Post()
@@ -62,6 +62,10 @@ export class ReportController {
     @Body('adminNote') adminNote: string,
     @Request() req,
   ) {
+    console.log('=== UPDATE STATUS ENDPOINT HIT ===');
+    console.log('ID:', id);
+    console.log('Status:', status);
+    console.log('AdminNote:', adminNote);
     // Validasi status
     const validStatuses = ['PENDING', 'REVIEWING'];
     if (!validStatuses.includes(status)) {

@@ -3,19 +3,9 @@ import { handleResponse } from "@/lib/api-client";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
 
-/**
- * Helper untuk API request dengan autentikasi
- */
 const apiRequest = async (endpoint, options = {}) => {
   const token = localStorage.getItem("token");
   
-  console.log("API Request:", {
-    endpoint,
-    method: options.method || "GET",
-    hasToken: !!token,
-    tokenPreview: token ? token.substring(0, 20) + "..." : "null",
-  });
-
   const headers = {
     "Content-Type": "application/json",
     ...(token && { Authorization: `Bearer ${token}` }),
@@ -46,25 +36,32 @@ export const reportService = {
   // GET detail
   getReportById: (id) => apiRequest(`/reports/${id}`),
 
-  // ✅ RESOLVE REPORT - PATCH /reports/:id/resolve
+  // ✅ UPDATE STATUS (PENDING/REVIEWING)
+  updateStatus: (id, payload) =>
+    apiRequest(`/reports/${id}/status`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
+  // ✅ RESOLVE REPORT (RESOLVED/REJECTED/ESCALATED)
   resolveReport: (id, payload) =>
     apiRequest(`/reports/${id}/resolve`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     }),
 
-  // ✅ ADD NOTE - POST /reports/:id/notes
+  // ADD NOTE
   addNote: (id, note) =>
     apiRequest(`/reports/${id}/notes`, {
       method: "POST",
       body: JSON.stringify({ note }),
     }),
 
-  // DELETE report
+  // DELETE
   deleteReport: (id) =>
     apiRequest(`/reports/${id}`, { method: "DELETE" }),
 
-  // CREATE report
+  // CREATE
   createReport: (payload) =>
     apiRequest("/reports", {
       method: "POST",
@@ -74,7 +71,7 @@ export const reportService = {
   // GET categories
   getCategories: () => apiRequest("/report-categories"),
 
-  // EXPORT CSV
+  // EXPORT
   exportReports: async (params = {}) => {
     const query = new URLSearchParams(params).toString();
     const token = localStorage.getItem("token");

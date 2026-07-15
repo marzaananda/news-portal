@@ -3,14 +3,16 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { ArticleDetail } from "@/components/admin/article/ArticleDetail";
+import { Loader2 } from "lucide-react";
 
 export default function AdminArticleDetail({ params }) {
   const router = useRouter();
   const { token } = useAuth();
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [articleId, setArticleId] = useState(null);
 
   // Unwrap params untuk Next.js 15
@@ -30,16 +32,25 @@ export default function AdminArticleDetail({ params }) {
 
   const fetchArticle = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
-      if (!res.ok) throw new Error("Article not found");
-      
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
+      if (!res.ok) {
+        if (res.status === 404) {
+          throw new Error("Artikel tidak ditemukan");
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+
       const data = await res.json();
       setArticle(data.data);
     } catch (error) {
       console.error("Failed to fetch article:", error);
+      setError(error.message);
     } finally {
       setLoading(false);
     }
@@ -47,146 +58,123 @@ export default function AdminArticleDetail({ params }) {
 
   const handlePublish = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}/publish`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}/publish`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
       if (res.ok) {
-        fetchArticle();
-        alert("Article published!");
+        await fetchArticle();
+        alert("✅ Artikel berhasil diterbitkan!");
+        return;
       }
+      alert("❌ Gagal menerbitkan artikel");
     } catch (error) {
       console.error("Publish failed:", error);
+      alert("❌ Terjadi kesalahan");
     }
   };
 
   const handleArchive = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}/archive`, {
-        method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}/archive`,
+        {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
       if (res.ok) {
-        fetchArticle();
-        alert("Article archived!");
+        await fetchArticle();
+        alert("✅ Artikel berhasil diarsipkan!");
+        return;
       }
+      alert("❌ Gagal mengarsipkan artikel");
     } catch (error) {
       console.error("Archive failed:", error);
+      alert("❌ Terjadi kesalahan");
     }
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this article?")) return;
-    
+    if (!confirm("⚠️ Apakah Anda yakin ingin menghapus artikel ini? Tindakan ini tidak bisa dibatalkan.")) {
+      return;
+    }
+
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        }
+      );
+
       if (res.ok) {
         router.push("/admin/articles");
+        return;
       }
+      alert("❌ Gagal menghapus artikel");
     } catch (error) {
       console.error("Delete failed:", error);
+      alert("❌ Terjadi kesalahan");
     }
   };
 
-  if (loading) return <div className="p-6">Loading...</div>;
-  if (!article) return <div className="p-6">Article not found</div>;
-
-  return (
-    <div className="max-w-4xl mx-auto p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">{article.title}</h1>
-        <Link href="/admin/articles" className="text-gray-600 hover:text-gray-800">
-          ← Back
-        </Link>
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
       </div>
+    );
+  }
 
-      <div className="bg-white rounded-lg shadow p-6">
-        <div className="mb-4">
-          <span className="font-semibold">Status: </span>
-          <span className={`px-2 py-1 rounded text-sm ${
-            article.status === "PUBLISHED" 
-              ? "bg-green-100 text-green-700" 
-              : article.status === "DRAFT"
-              ? "bg-yellow-100 text-yellow-700"
-              : "bg-gray-100 text-gray-700"
-          }`}>
-            {article.status}
-          </span>
-        </div>
-
-        <div className="mb-4">
-          <span className="font-semibold">Category: </span>
-          {article.category?.name || "-"}
-        </div>
-
-        <div className="mb-4">
-          <span className="font-semibold">Tags: </span>
-          {article.tags?.map((t) => t.tag?.name).join(", ") || "-"}
-        </div>
-
-        <div className="mb-4">
-          <span className="font-semibold">Views: </span>
-          {article.views}
-        </div>
-
-        <div className="mb-4">
-          <span className="font-semibold">Created: </span>
-          {new Date(article.createdAt).toLocaleString()}
-        </div>
-
-        {article.featuredImage && (
-          <div className="mb-4">
-            <img src={article.featuredImage} alt={article.title} className="max-w-full rounded" />
-          </div>
-        )}
-
-        <div className="mb-6">
-          <span className="font-semibold">Content:</span>
-          <div className="mt-2 p-4 bg-gray-50 rounded whitespace-pre-wrap">
-            {article.content}
-          </div>
-        </div>
-
-        <div className="flex gap-3">
-          <Link
-            href={`/admin/articles/${articleId}/edit`}
-            className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-          >
-            Edit Article
-          </Link>
-          
-          {article.status === "DRAFT" && (
-            <button
-              onClick={handlePublish}
-              className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700"
-            >
-              Publish
-            </button>
-          )}
-          
-          {article.status === "PUBLISHED" && (
-            <button
-              onClick={handleArchive}
-              className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700"
-            >
-              Archive
-            </button>
-          )}
-          
+  if (error) {
+    return (
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-lg">
+          <h3 className="font-semibold text-lg">Error</h3>
+          <p className="mt-1">{error}</p>
           <button
-            onClick={handleDelete}
-            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700"
+            onClick={() => router.push("/admin/articles")}
+            className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition"
           >
-            Delete
+            Kembali ke Daftar Artikel
           </button>
         </div>
       </div>
-    </div>
+    );
+  }
+
+  if (!article) {
+    return (
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="bg-yellow-50 border border-yellow-200 text-yellow-700 p-6 rounded-lg">
+          <h3 className="font-semibold text-lg">Artikel Tidak Ditemukan</h3>
+          <p className="mt-1">Artikel yang Anda cari tidak ada atau telah dihapus.</p>
+          <button
+            onClick={() => router.push("/admin/articles")}
+            className="mt-4 px-4 py-2 bg-yellow-600 text-white rounded hover:bg-yellow-700 transition"
+          >
+            Kembali ke Daftar Artikel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <ArticleDetail
+      article={article}
+      articleId={articleId}
+      onPublish={handlePublish}
+      onArchive={handleArchive}
+      onDelete={handleDelete}
+      backLink="/admin/articles"
+    />
   );
 }

@@ -1,0 +1,53 @@
+# backend/docker-compose.yml
+version: '3.8'
+
+services:
+  # ========== DATABASE ==========
+  postgres:
+    image: postgres:15-alpine
+    container_name: news-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: news_portal
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - news-network
+
+  # ========== BACKEND ==========
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: news-backend
+    ports:
+      - "3001:3000"  # Host:Container
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/news_portal
+      JWT_SECRET: your-super-secret-jwt-key-change-this
+      JWT_EXPIRES_IN: 7d
+      PORT: 3000
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./uploads:/app/uploads
+      - ./src:/app/src  # Untuk development (hot reload)
+    networks:
+      - news-network
+
+volumes:
+  postgres_data:
+
+networks:
+  news-network:
+    driver: bridge
