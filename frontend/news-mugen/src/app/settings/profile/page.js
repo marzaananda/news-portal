@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { updateProfile, getMyProfile } from '@/service/api';
+
 
 export default function EditProfilePage() {
   const { user, token } = useAuth();

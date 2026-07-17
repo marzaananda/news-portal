@@ -4,6 +4,8 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { editorArticleService } from "@/service/editor-article.service";
+import { EditorArticleForm } from "@/components/editor/EditorArticleForm";
 
 export default function EditorCreateArticlePage() {
   const router = useRouter();
@@ -43,22 +45,8 @@ export default function EditorCreateArticlePage() {
     setError("");
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to create article");
-      }
-
-      const data = await res.json();
-      router.push(`/editor/article/${data.data.id}`);
+      const result = await editorArticleService.createArticle(formData);
+      router.push(`/editor/article/${result.data.id}`);
     } catch (error) {
       setError(error.message);
       setLoading(false);
@@ -71,7 +59,7 @@ export default function EditorCreateArticlePage() {
         <h1 className="text-2xl font-bold">Buat Artikel Baru</h1>
       </div>
 
-      <ArticleForm
+      <EditorArticleForm
         categories={categories}
         tags={tags}
         loading={loading}

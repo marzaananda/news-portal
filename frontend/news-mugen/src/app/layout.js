@@ -18,11 +18,9 @@ import "./globals.css";
 export default function RootLayout({ children }) {
   const pathname = usePathname();
 
-  // Tentukan header mana yang akan ditampilkan
-  const isAuthPage = pathname === "/login" || pathname === "/register";
-  const isAdminPage = pathname?.startsWith("/admin");
-
+  // ============ ADMIN PAGE ============
   // Admin page pakai layout sendiri (sudah di admin/layout.js)
+  const isAdminPage = pathname?.startsWith("/admin");
   if (isAdminPage) {
     return (
       <html lang="id" className={albertSans.variable}>
@@ -35,7 +33,38 @@ export default function RootLayout({ children }) {
     );
   }
 
-  // Auth pages (login/register) pakai header sederhana
+  // ============ EDITOR PAGE ============
+  // ✅ TAMBAHKAN INI - Editor page pakai layout sendiri (di editor/layout.js)
+  const isEditorPage = pathname?.startsWith("/editor");
+  if (isEditorPage) {
+    return (
+      <html lang="id" className={albertSans.variable}>
+        <body className="min-h-screen bg-background text-foreground">
+          <ThemeProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ThemeProvider>
+        </body>
+      </html>
+    );
+  }
+
+  // ============ USER PAGE ============
+  // ✅ TAMBAHKAN INI - User page pakai layout sendiri
+  const isUserPage = pathname?.startsWith("/user");
+  if (isUserPage) {
+    return (
+      <html lang="id" className={albertSans.variable}>
+        <body className="min-h-screen bg-background text-foreground">
+          <ThemeProvider>
+            <AuthProvider>{children}</AuthProvider>
+          </ThemeProvider>
+        </body>
+      </html>
+    );
+  }
+
+  // ============ AUTH PAGES (LOGIN/REGISTER) ============
+  const isAuthPage = pathname === "/login" || pathname === "/register";
   if (isAuthPage) {
     return (
       <html lang="id" className={albertSans.variable}>
@@ -51,7 +80,7 @@ export default function RootLayout({ children }) {
     );
   }
 
-  // Public pages pakai header lengkap
+  // ============ PUBLIC PAGES ============
   return (
     <html lang="id" className={albertSans.variable}>
       <body className="min-h-screen bg-background text-foreground">

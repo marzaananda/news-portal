@@ -14,12 +14,12 @@ export function AuthProvider({ children }) {
     const loadAuth = () => {
       const storedToken = localStorage.getItem("token");
       const storedUser = localStorage.getItem("user");
-      
-      console.log("AuthContext load:", { 
-        hasToken: !!storedToken, 
-        hasUser: !!storedUser 
+
+      console.log("AuthContext load:", {
+        hasToken: !!storedToken,
+        hasUser: !!storedUser
       });
-      
+
       if (storedToken && storedUser) {
         try {
           const parsedUser = JSON.parse(storedUser);
@@ -40,66 +40,71 @@ export function AuthProvider({ children }) {
     loadAuth();
   }, []);
 
-const login = (
-  userData,
-  authToken
-) => {
-  console.log(
-    "Saving token:",
+  const login = (
+    userData,
     authToken
-  );
+  ) => {
+    console.log(
+      "Saving token:",
+      authToken
+    );
 
-  setUser(userData);
-  setToken(authToken);
+    setUser(userData);
+    setToken(authToken);
 
-  localStorage.setItem(
-    "token",
-    authToken
-  );
+    localStorage.setItem(
+      "token",
+      authToken
+    );
 
-  localStorage.setItem(
-    "user",
-    JSON.stringify(userData)
-  );
+    localStorage.setItem(
+      "user",
+      JSON.stringify(userData)
+    );
 
-  console.log(
-    "After save:",
-    localStorage.getItem("token")
-  );
-};
+    console.log(
+      "After save:",
+      localStorage.getItem("token")
+    );
+  };
 
-const logout = async () => {
-  const currentToken =
-    token || localStorage.getItem("token");
+  const logout = async () => {
+    const currentToken =
+      token || localStorage.getItem("token");
 
-  if (currentToken) {
-    try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/users/online-status`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${currentToken}`,
-          },
-          body: JSON.stringify({
-            isOnline: false,
-          }),
-        }
-      );
-    } catch (error) {
-      console.error(error);
+    if (currentToken) {
+      try {
+        await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/users/online-status`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${currentToken}`,
+            },
+            body: JSON.stringify({
+              isOnline: false,
+            }),
+          }
+        );
+      } catch (error) {
+        console.error(error);
+      }
     }
-  }
 
-  setUser(null);
-  setToken(null);
+    setUser(null);
+    setToken(null);
 
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
 
-  window.location.replace("/login");
-};
+    window.location.replace("/login");
+  };
+  const updateUser = (updatedData) => {
+    const newUser = { ...user, ...updatedData };
+    setUser(newUser);
+    localStorage.setItem("user", JSON.stringify(newUser));
+  };
 
   return (
     <AuthContext.Provider value={{ user, token, loading, login, logout }}>

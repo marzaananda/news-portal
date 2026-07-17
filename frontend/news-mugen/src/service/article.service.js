@@ -1,70 +1,83 @@
 import { API_URL, handleResponse } from "@/lib/api-client";
+
+// ============ SHARED FETCH HELPER ============
+async function authFetch(endpoint, options = {}) {
+  const { token, ...fetchOptions } = options;
+  const authToken = token || localStorage.getItem("token");
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...fetchOptions,
+    headers: {
+      "Content-Type": "application/json",
+      ...(authToken && { Authorization: `Bearer ${authToken}` }),
+      ...(fetchOptions.headers || {}),
+    },
+  });
+
+  return handleResponse(response);
+}
+
 // ============ ARTICLES ENDPOINTS ============
-export async function getArticles(params = {}) {
+export async function getArticles(params = {}, token) {
   const queryString = new URLSearchParams(params).toString();
-  const url = `${API_URL}/articles${queryString ? `?${queryString}` : ''}`;
-  const response = await fetch(url);
-  return handleResponse(response);
+  return authFetch(`/articles${queryString ? `?${queryString}` : ""}`, { token });
 }
 
-export async function getArticleById(id) {
-  const response = await fetch(`${API_URL}/articles/${id}`);
-  return handleResponse(response);
+export async function getArticleById(id, token) {
+  return authFetch(`/articles/${id}`, { token });
 }
 
-export async function getArticleBySlug(slug) {
-  const response = await fetch(`${API_URL}/articles/slug/${slug}`);
-  return handleResponse(response);
+export async function getArticleBySlug(slug, token) {
+  return authFetch(`/articles/slug/${slug}`, { token });
 }
 
 export async function createArticle(articleData, token) {
-  const response = await fetch(`${API_URL}/articles`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+  return authFetch("/articles", {
+    method: "POST",
     body: JSON.stringify(articleData),
+    token,
   });
-  return handleResponse(response);
 }
 
 export async function updateArticle(id, articleData, token) {
-  const response = await fetch(`${API_URL}/articles/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
+  return authFetch(`/articles/${id}`, {
+    method: "PUT",
     body: JSON.stringify(articleData),
+    token,
   });
-  return handleResponse(response);
-}
-
-export async function updateProfile(profileData, token) {
-  const response = await fetch(`${API_URL}/users/profile`, {
-    method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
-    body: JSON.stringify(profileData),
-  });
-  return handleResponse(response);
 }
 
 export async function deleteArticle(id, token) {
-  const response = await fetch(`${API_URL}/articles/${id}`, {
-    method: 'DELETE',
-    headers: { 'Authorization': `Bearer ${token}` },
+  return authFetch(`/articles/${id}`, {
+    method: "DELETE",
+    token,
   });
-  return handleResponse(response);
 }
 
 export async function publishArticle(id, token) {
-  const response = await fetch(`${API_URL}/articles/${id}/publish`, {
-    method: 'PATCH',
-    headers: { 'Authorization': `Bearer ${token}` },
+  return authFetch(`/articles/${id}/publish`, {
+    method: "PATCH",
+    token,
   });
-  return handleResponse(response);
+}
+
+export async function getMyArticles(params = {}, token) {
+  const queryString = new URLSearchParams(params).toString();
+  return authFetch(`/articles/my-articles${queryString ? `?${queryString}` : ""}`, { token });
+}
+
+export async function archiveArticle(id, token) {
+  return authFetch(`/articles/${id}/archive`, {
+    method: "PATCH",
+    token,
+  });
+}
+
+// ============ USER/PROFILE ENDPOINTS ============
+export async function updateProfile(profileData, token) {
+  return authFetch("/users/profile", {
+    method: "PATCH",
+    body: JSON.stringify(profileData),
+    token,
+  });
 }
