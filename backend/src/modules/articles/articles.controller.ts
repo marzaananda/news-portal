@@ -12,9 +12,9 @@ import {
   HttpCode,
   HttpStatus,
   Patch,
-  NotFoundException,     // <-- TAMBAHKAN
-  ForbiddenException,     // <-- TAMBAHKAN
-  BadRequestException     // <-- TAMBAHKAN
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException
 } from '@nestjs/common';
 import { ArticlesService } from './articles.service';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -26,21 +26,16 @@ import { Role } from '../../common/enums/role.enum';
 
 @Controller('articles')
 export class ArticlesController {
-  constructor(private readonly articlesService: ArticlesService) {}  // <-- HANYA ini
+  constructor(private readonly articlesService: ArticlesService) {}
 
+  // ============ PUBLIC ROUTES ============
+  
   // PUBLIC: Lihat semua artikel (hanya yang PUBLISHED)
   @Public()
   @Get()
   async findAll(@Query() query: ArticleQueryDto) {
     query.status = 'PUBLISHED';
     return this.articlesService.findAll(query);
-  }
-
-  // PUBLIC: Lihat artikel by ID
-  @Public()
-  @Get(':id')
-  async findOne(@Param('id') id: string) {
-    return this.articlesService.findOne(id);
   }
 
   // PUBLIC: Lihat artikel by slug
@@ -50,6 +45,27 @@ export class ArticlesController {
     return this.articlesService.findBySlug(slug);
   }
 
+  // ============ EDITOR ROUTES (DILETAKKAN DI ATAS /:id) ============
+  
+  // ✅ EDITOR: Lihat artikel saya sendiri
+  @Get('my/articles')
+  @Roles(Role.EDITOR)
+  async getMyArticles(
+    @Request() req,
+    @Query() query: ArticleQueryDto
+  ) {
+    console.log('=== GET MY ARTICLES ===');
+    console.log('User:', req.user);
+    console.log('User ID:', req.user?.id);
+    console.log('User Role:', req.user?.role);
+    console.log('Query:', query);
+    console.log('=======================');
+    
+    return this.articlesService.getMyArticles(req.user.id, query);
+  }
+
+  // ============ ADMIN/EDITOR ROUTES ============
+  
   // ADMIN/EDITOR: Lihat semua artikel (termasuk DRAFT)
   @Get('admin/all')
   @Roles(Role.ADMIN, Role.EDITOR)
@@ -57,25 +73,17 @@ export class ArticlesController {
     return this.articlesService.findAll(query);
   }
 
-  // EDITOR: Lihat artikel saya sendiri
-// src/modules/articles/articles.controller.ts
-
-@Get('my/articles')
-@Roles(Role.EDITOR)
-async getMyArticles(
-  @Request() req,
-  @Query() query: ArticleQueryDto
-) {
-  console.log('=== GET MY ARTICLES ===');
-  console.log('User:', req.user);
-  console.log('User ID:', req.user?.id);
-  console.log('User Role:', req.user?.role);
-  console.log('Query:', query);
-  console.log('=======================');
+  // ============ PUBLIC DETAIL ROUTES (HARUS DI BAWAH ROUTE LAIN) ============
   
-  return this.articlesService.getMyArticles(req.user.id, query);
-}
+  // PUBLIC: Lihat artikel by ID
+  @Public()
+  @Get(':id')
+  async findOne(@Param('id') id: string) {
+    return this.articlesService.findOne(id);
+  }
 
+  // ============ CREATE, UPDATE, DELETE ============
+  
   // ADMIN/EDITOR: Buat artikel baru
   @Post()
   @Roles(Role.ADMIN, Role.EDITOR)
