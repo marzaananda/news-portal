@@ -99,7 +99,7 @@ export default function PublicArticlesPage() {
             {articles.map((article) => (
               <article
                 key={article.id}
-                className="border-b pb-6 hover:bg-gray-50 transition p-4 rounded"
+                className="border-b pb-6 transition p-4 rounded"
               >
                 <Link href={`/public/article/${article.slug}`}>
                   <h2 className="text-xl font-semibold text-blue-400 hover:underline mb-2">

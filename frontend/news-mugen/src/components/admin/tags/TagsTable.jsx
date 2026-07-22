@@ -37,8 +37,8 @@ export default function TagsTable({ tags = [], loading = false, onEdit, onDelete
   if (loading) {
     return (
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <div className="h-1 w-full bg-gradient-to-r from-violet-500 to-purple-400" />
-        <Table>
+        <div className=" w-full overflow-x-auto" />
+        <Table className="w-full min-w-[700px]">
           <TableHeader>
             <TableRow>
               <TableHead className="w-10 text-center">#</TableHead>
@@ -65,13 +65,13 @@ export default function TagsTable({ tags = [], loading = false, onEdit, onDelete
   }
 
   return (
-    <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
+    <div className="w-full rounded-xl border border-border bg-card shadow-sm overflow-hidden">
       {/* accent bar — signature visual dari desain */}
       <div className="h-1 w-full bg-gradient-to-r from-violet-500 to-purple-400" />
 
       {/* searchbar */}
       <div className="p-3 border-b border-border">
-        <div className="relative max-w-xs">
+        <div className="relative w-full sm:max-w-xs">
           <Input
             placeholder="Search tags..."
             value={searchQuery}

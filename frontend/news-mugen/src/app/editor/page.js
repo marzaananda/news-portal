@@ -16,7 +16,7 @@ export default function EditorRootPage() {
         router.replace("/login");
         return;
       }
-      
+
       if (user.role === "EDITOR" || user.role === "ADMIN") {
         router.replace("/editor/dashboard");
       } else {
@@ -26,8 +26,11 @@ export default function EditorRootPage() {
   }, [user, loading, router]);
 
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-background text-foreground">
+      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      <p className="text-sm text-muted-foreground">
+        Memuat dashboard editor...
+      </p>
     </div>
   );
 }

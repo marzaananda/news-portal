@@ -1,3 +1,4 @@
+// frontend/news-mugen/src/service/article.service.js
 import { API_URL, handleResponse } from "@/lib/api-client";
 
 // ============ SHARED FETCH HELPER ============
@@ -18,19 +19,36 @@ async function authFetch(endpoint, options = {}) {
 }
 
 // ============ ARTICLES ENDPOINTS ============
+
+// GET /articles (Public)
 export async function getArticles(params = {}, token) {
   const queryString = new URLSearchParams(params).toString();
   return authFetch(`/articles${queryString ? `?${queryString}` : ""}`, { token });
 }
 
+// GET /articles/:id (Public)
 export async function getArticleById(id, token) {
   return authFetch(`/articles/${id}`, { token });
 }
 
+// GET /articles/slug/:slug (Public)
 export async function getArticleBySlug(slug, token) {
   return authFetch(`/articles/slug/${slug}`, { token });
 }
 
+// ✅ GET /articles/my/articles (EDITOR ONLY)
+export async function getMyArticles(params = {}, token) {
+  const queryString = new URLSearchParams(params).toString();
+  return authFetch(`/articles/my/articles${queryString ? `?${queryString}` : ""}`, { token });
+}
+
+// ✅ GET /articles/admin/all (ADMIN/EDITOR)
+export async function getAdminAllArticles(params = {}, token) {
+  const queryString = new URLSearchParams(params).toString();
+  return authFetch(`/articles/admin/all${queryString ? `?${queryString}` : ""}`, { token });
+}
+
+// POST /articles (ADMIN/EDITOR)
 export async function createArticle(articleData, token) {
   return authFetch("/articles", {
     method: "POST",
@@ -39,6 +57,7 @@ export async function createArticle(articleData, token) {
   });
 }
 
+// PUT /articles/:id (ADMIN/EDITOR)
 export async function updateArticle(id, articleData, token) {
   return authFetch(`/articles/${id}`, {
     method: "PUT",
@@ -47,13 +66,7 @@ export async function updateArticle(id, articleData, token) {
   });
 }
 
-export async function deleteArticle(id, token) {
-  return authFetch(`/articles/${id}`, {
-    method: "DELETE",
-    token,
-  });
-}
-
+// PATCH /articles/:id/publish (ADMIN/EDITOR)
 export async function publishArticle(id, token) {
   return authFetch(`/articles/${id}/publish`, {
     method: "PATCH",
@@ -61,14 +74,18 @@ export async function publishArticle(id, token) {
   });
 }
 
-export async function getMyArticles(params = {}, token) {
-  const queryString = new URLSearchParams(params).toString();
-  return authFetch(`/articles/my-articles${queryString ? `?${queryString}` : ""}`, { token });
-}
-
+// PATCH /articles/:id/archive (ADMIN/EDITOR)
 export async function archiveArticle(id, token) {
   return authFetch(`/articles/${id}/archive`, {
     method: "PATCH",
+    token,
+  });
+}
+
+// DELETE /articles/:id (ADMIN ONLY)
+export async function deleteArticle(id, token) {
+  return authFetch(`/articles/${id}`, {
+    method: "DELETE",
     token,
   });
 }

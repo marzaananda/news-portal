@@ -63,27 +63,27 @@ export default function HomePage() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-500">Loading...</div>
+        <div className="text-foreground-500">Loading...</div>
       </div>
     );
   }
 
   return (
     <ThemeProvider>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-background">
         {/* Hero Section */}
         <main className="max-w-7xl mx-auto px-4 py-12">
           <div className="text-center">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            <h2 className="text-4xl font-bold text-foreground mb-4">
               Selamat Datang di News Portal
             </h2>
-            <p className="text-xl text-gray-600 mb-8">
+            <p className="text-xl text-foreground-600 mb-8">
               Portal berita terpercaya dengan informasi terkini dan terakurat
             </p>
 
             {user ? (
               <div className="space-y-4">
-                <p className="text-gray-600">
+                <p className="text-foreground-600">
                   Halo,{" "}
                   <span className="font-semibold">
                     {user.name || user.username}
@@ -99,13 +99,13 @@ export default function HomePage() {
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-gray-600">
+                <p className="text-foreground-600">
                   Bergabunglah dengan ribuan pembaca lainnya
                 </p>
                 <div className="flex gap-4 justify-center">
                   <Link
                     href="/public/article"
-                    className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition"
+                    className="px-6 py-3 bg-background text-foreground rounded-lg hover:bg-background transition"
                   >
                     Baca Artikel
                   </Link>
@@ -122,24 +122,24 @@ export default function HomePage() {
 
           {/* Featured Section (Opsional) */}
           <div className="mt-16 grid md:grid-cols-3 gap-6">
-            <div className="bg-white p-6 rounded-lg shadow">
+            <div className="bg-background-900 p-6 rounded-lg shadow">
               <div className="text-3xl mb-3">📰</div>
               <h3 className="font-semibold text-lg mb-2">Berita Terkini</h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-foreground-600 text-sm">
                 Dapatkan informasi terbaru dari berbagai kategori
               </p>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow">
+            <div className="bg-background-900 p-6 rounded-lg shadow">
               <div className="text-3xl mb-3">💬</div>
               <h3 className="font-semibold text-lg mb-2">Diskusi Aktif</h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-foreground-600 text-sm">
                 Berkomentar dan berdiskusi dengan pembaca lain
               </p>
             </div>
-            <div className="bg-white p-6 rounded-lg shadow">
+            <div className="bg-background-900 p-6 rounded-lg shadow">
               <div className="text-3xl mb-3">🔔</div>
               <h3 className="font-semibold text-lg mb-2">Notifikasi</h3>
-              <p className="text-gray-600 text-sm">
+              <p className="text-foreground-600 text-sm">
                 Dapatkan notifikasi untuk artikel favoritmu
               </p>
             </div>

@@ -91,7 +91,7 @@ export function UserTable({ users, loading, onRoleChange, onToggleActive }) {
 
   if (users.length === 0) {
     return (
-      <div className="text-center py-12 border rounded-lg bg-gray-50">
+      <div className="text-center py-12 border rounded-lg bg-backgorund-50">
         <div className="text-4xl mb-3">👥</div>
         <p className="text-gray-500">Belum ada pengguna</p>
         <p className="text-sm text-gray-400">Pengguna akan muncul setelah registrasi</p>
@@ -104,7 +104,7 @@ export function UserTable({ users, loading, onRoleChange, onToggleActive }) {
       <div className="border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow className="bg-gray-50">
+            <TableRow className="bg-background-50">
               <TableHead className="w-[50px]">#</TableHead>
               <TableHead className="min-w-[150px]">Nama</TableHead>
               <TableHead className="min-w-[120px]">Username</TableHead>
@@ -121,7 +121,7 @@ export function UserTable({ users, loading, onRoleChange, onToggleActive }) {
               const isActive = user.isActive;
 
               return (
-                <TableRow key={user.id} className="hover:bg-gray-50">
+                <TableRow key={user.id} className="">
                   <TableCell className="text-sm text-gray-400">
                     {index + 1}
                   </TableCell>
@@ -143,7 +143,7 @@ export function UserTable({ users, loading, onRoleChange, onToggleActive }) {
                     <Badge
                       variant="outline"
                       className={`flex items-center gap-1 w-fit ${
-                        roleColors[user.role] || "bg-gray-100"
+                        roleColors[user.role] || "bg-background-100"
                       }`}
                     >
                       {roleIcons[user.role]}

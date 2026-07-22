@@ -148,3 +148,52 @@
 .sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
+.ProseMirror {
+  min-height: 300px;
+  outline: none;
+}
+
+.dark .ProseMirror {
+  color: hsl(var(--foreground));
+}
+
+.dark .ProseMirror p,
+.dark .ProseMirror h1,
+.dark .ProseMirror h2,
+.dark .ProseMirror h3,
+.dark .ProseMirror li,
+.dark .ProseMirror strong,
+.dark .ProseMirror em {
+  color: inherit;
+}
+
+.dark .ProseMirror img {
+  border-radius: 8px;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  color: hsl(var(--muted-foreground));
+}
+/* frontend/news-mugen/src/app/globals.css */
+
+/* Responsive breakpoints */
+@layer utilities {
+  /* Hide on extra small screens */
+  .xs\:hidden {
+    @apply hidden;
+  }
+  .xs\:inline {
+    @apply inline;
+  }
+}
+
+/* Mobile first */
+@media (max-width: 640px) {
+  .xs\:hidden {
+    display: none !important;
+  }
+  .xs\:inline {
+    display: inline !important;
+  }
+}

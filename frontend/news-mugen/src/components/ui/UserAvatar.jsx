@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 export default function UserAvatar({ user }) {
     return (
         <button
-            className="w-10 h-10 rounded-full border border-neutral-300 bg-white flex items-center justify-center hover:shadow-md transition
+            className="w-10 h-10 rounded-full border border-neutral-300 bg-background flex items-center justify-center hover:shadow-md transition
       "
         >
             {user?.avatar ? (

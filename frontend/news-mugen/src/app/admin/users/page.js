@@ -164,23 +164,23 @@ export default function AdminUsersPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-lg border">
+        <div className="bg-background p-4 rounded-lg border">
           <p className="text-sm text-gray-500">Total Pengguna</p>
           <p className="text-2xl font-bold">{users.length}</p>
         </div>
-        <div className="bg-white p-4 rounded-lg border">
+        <div className="bg-background p-4 rounded-lg border">
           <p className="text-sm text-gray-500">Aktif</p>
           <p className="text-2xl font-bold text-green-600">
             {users.filter((u) => u.isActive).length}
           </p>
         </div>
-        <div className="bg-white p-4 rounded-lg border">
+        <div className="bg-background p-4 rounded-lg border">
           <p className="text-sm text-gray-500">Nonaktif</p>
           <p className="text-2xl font-bold text-red-600">
             {users.filter((u) => !u.isActive).length}
           </p>
         </div>
-        <div className="bg-white p-4 rounded-lg border">
+        <div className="bg-background p-4 rounded-lg border">
           <p className="text-sm text-gray-500">Admin</p>
           <p className="text-2xl font-bold text-blue-600">
             {users.filter((u) => u.role === "ADMIN").length}

@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { editorArticleService } from "@/service/editor-article.service";
+import { createArticle } from "@/service/article.service";
 import { EditorArticleForm } from "@/components/editor/EditorArticleForm";
 
 export default function EditorCreateArticlePage() {
@@ -45,7 +45,7 @@ export default function EditorCreateArticlePage() {
     setError("");
 
     try {
-      const result = await editorArticleService.createArticle(formData);
+      const result = await createArticle(formData, token);
       router.push(`/editor/article/${result.data.id}`);
     } catch (error) {
       setError(error.message);
@@ -54,7 +54,7 @@ export default function EditorCreateArticlePage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto text-foreground">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Buat Artikel Baru</h1>
       </div>

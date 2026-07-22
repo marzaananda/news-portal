@@ -2,93 +2,106 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import {
   LayoutDashboard,
-  Newspaper,
+  FileText,
   PlusCircle,
-  User,
   LogOut,
+  Settings,
+  User,
+  X,
+  UserCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function EditorSidebar() {
+export function EditorSidebar({ onClose }) {
+  const { user, logout } = useAuth();
   const pathname = usePathname();
-  const router = useRouter();
-  const { logout } = useAuth();
 
-  const menus = [
-    {
-      title: "Dashboard",
-      href: "/editor/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      title: "My Articles",
-      href: "/editor/article",
-      icon: Newspaper,
-    },
-    {
-      title: "Create Article",
-      href: "/editor/article/create",
-      icon: PlusCircle,
-    },
-    {
-      title: "Profile",
-      href: "/settings/profile",
-      icon: User,
-    },
+  const menuItems = [
+    { icon: LayoutDashboard, label: "Dashboard", href: "/editor/dashboard" },
+    { icon: FileText, label: "Artikel Saya", href: "/editor/article" },
+    { icon: PlusCircle, label: "Buat Artikel", href: "/editor/article/create" },
+    { icon: UserCircle, label: "Profile", href: "/settings/profile" }, // ✅ Profile tab
   ];
 
   const handleLogout = async () => {
     await logout();
-    router.push("/login");
+    window.location.href = "/login";
   };
 
   return (
-    <div className="w-64 border-r bg-background h-screen flex flex-col">
+    <div className="flex h-full flex-col bg-background">
       {/* Header */}
-      <div className="p-6 border-b">
-        <h2 className="font-bold text-xl">
-          News Editor
-        </h2>
+      <div className="flex h-16 items-center justify-between border-b px-4">
+        <div className="flex items-center gap-2">
+          <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+            <span className="text-sm font-bold text-primary">E</span>
+          </div>
+          <span className="font-bold text-lg">Editor</span>
+        </div>
+        {/* Close button for mobile */}
+        {onClose && (
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="lg:hidden h-8 w-8"
+            onClick={onClose}
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        )}
       </div>
 
       {/* Menu */}
-      <div className="flex-1 px-3 py-2 space-y-1">
-        {menus.map((menu) => {
-          const Icon = menu.icon;
-          const active =
-            pathname === menu.href ||
-            (menu.href !== "/editor/dashboard" &&
-              pathname.startsWith(menu.href));
-
+      <nav className="flex-1 overflow-y-auto p-4 space-y-1">
+        {menuItems.map((item) => {
+          const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
           return (
             <Link
-              key={menu.href}
-              href={menu.href}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-colors ${
-                active
-                  ? "bg-muted font-medium"
+              key={item.href}
+              href={item.href}
+              onClick={onClose}
+              className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                isActive
+                  ? "bg-primary text-primary-foreground"
                   : "hover:bg-muted"
-              }`}
+              )}
             >
-              <Icon className="h-4 w-4" />
-              {menu.title}
+              <item.icon className="h-4 w-4" />
+              <span>{item.label}</span>
             </Link>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Logout */}
-      <div className="border-t p-3">
-        <button
+      {/* Footer */}
+      <div className="border-t p-4 space-y-2">
+        <div className="flex items-center gap-3 px-2 py-1.5">
+          <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+            <User className="h-4 w-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium truncate">
+              {user?.name || user?.username}
+            </p>
+            <p className="text-xs text-muted-foreground truncate">
+              @{user?.username}
+            </p>
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          className="w-full justify-start gap-2"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-red-500 hover:bg-muted transition-colors"
         >
           <LogOut className="h-4 w-4" />
           Logout
-        </button>
+        </Button>
       </div>
     </div>
   );

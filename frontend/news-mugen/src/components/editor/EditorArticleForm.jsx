@@ -56,7 +56,7 @@ export function EditorArticleForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-lg">
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-destructive p-4 rounded-lg">
           {error}
         </div>
       )}
@@ -104,9 +104,9 @@ export function EditorArticleForm({
 
         <div className="space-y-2">
           <Label>Tag</Label>
-          <div className="flex flex-wrap gap-2 p-3 border rounded-lg min-h-[44px]">
+          <div className="flex flex-wrap gap-2 rounded-lg border bg-background p-3 min-h-[44px]">
             {tags.length === 0 ? (
-              <span className="text-sm text-gray-400">Belum ada tag</span>
+              <span className="text-sm text-muted-foreground">Belum ada tag</span>
             ) : (
               tags.map((tag) => (
                 <button
@@ -116,7 +116,7 @@ export function EditorArticleForm({
                   className={`px-3 py-1 rounded-full text-sm transition ${
                     formData.tagIds.includes(tag.id)
                       ? "bg-blue-600 text-white"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                      : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                   }`}
                 >
                   {tag.name}
@@ -138,7 +138,7 @@ export function EditorArticleForm({
       <div className="space-y-2">
         <Label htmlFor="excerpt">
           Ringkasan
-          <span className="text-xs text-gray-400 ml-2">(opsional)</span>
+          <span className="text-xs text-muted-foreground ml-2">(opsional)</span>
         </Label>
         <Textarea
           id="excerpt"

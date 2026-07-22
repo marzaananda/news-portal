@@ -6,12 +6,15 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { EditorSidebar } from "@/components/editor/EditorSidebar";
 import { EditorHeader } from "@/components/editor/EditorHeader";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Menu } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default function EditorLayout({ children }) {
   const router = useRouter();
   const { user, token, loading } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   useEffect(() => {
     if (!loading) {
@@ -29,21 +32,10 @@ export default function EditorLayout({ children }) {
     }
   }, [user, token, loading, router]);
 
-  // Tutup sidebar saat resize ke desktop
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setIsSidebarOpen(false);
-      }
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-gray-500">Loading...</div>
+        <div className="text-muted-foreground">Loading...</div>
       </div>
     );
   }
@@ -53,36 +45,45 @@ export default function EditorLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar - Desktop selalu tampil, Mobile toggle */}
-      <div
-        className={`fixed inset-y-0 left-0 z-50 transition-transform duration-300 lg:translate-x-0 ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <EditorSidebar />
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Mobile Header */}
+      <div className="lg:hidden sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="flex h-16 items-center px-4">
+          <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9">
+                <Menu className="h-5 w-5" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="p-0 w-[280px]">
+              <EditorSidebar onClose={() => setIsMobileOpen(false)} />
+            </SheetContent>
+          </Sheet>
+          <div className="flex-1 text-center font-semibold text-sm">
+            Editor Panel
+          </div>
+          <div className="w-9" /> {/* Spacer for centering */}
+        </div>
       </div>
 
-      {/* Overlay untuk mobile */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/30 z-40 lg:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      {/* Header Mobile */}
-      <EditorHeader
-        onMenuClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        isMenuOpen={isSidebarOpen}
-      />
-
-      {/* Main Content */}
-      <main className="flex-1 lg:ml-64 pt-16 lg:pt-0">
-        <div className="p-4 md:p-6 max-w-7xl mx-auto">
-          {children}
+      {/* Desktop Layout */}
+      <div className="hidden lg:flex">
+        <div className="w-64 flex-shrink-0 border-r bg-background min-h-screen">
+          <EditorSidebar />
         </div>
-      </main>
+        <main className="flex-1 min-h-screen">
+          <div className="p-4 md:p-6 max-w-7xl mx-auto">
+            {children}
+          </div>
+        </main>
+      </div>
+
+      {/* Mobile Content */}
+      <div className="lg:hidden">
+        <main className="p-4">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

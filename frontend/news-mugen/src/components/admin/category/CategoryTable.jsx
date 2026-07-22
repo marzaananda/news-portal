@@ -1,126 +1,133 @@
+// frontend/news-mugen/src/components/admin/category/CategoryTable.jsx
 "use client";
 
 import { useState } from "react";
-
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-
-import { Input } from "@/components/ui/input";
-
-import { Badge } from "@/components/ui/badge";
-
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+import { useAuth } from "@/context/AuthContext";
+import { 
+  Table, 
+  TableBody, 
+  TableCell, 
+  TableHead, 
+  TableHeader, 
+  TableRow 
 } from "@/components/ui/table";
-
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from "@/components/ui/dropdown-menu";
+import { Edit, MoreVertical, Trash2, Eye } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
-import {
-  MoreHorizontal,
-  Pencil,
-  Trash2,
-} from "lucide-react";
+export default function CategoryTable({ categories, loading, onRefresh }) {
+  const { token } = useAuth();
+  const [deleting, setDeleting] = useState(null);
 
-export default function CategoryTable({ categories }) {
-  const [search, setSearch] = useState("");
+  const handleDelete = async (id) => {
+    if (!confirm("Are you sure you want to delete this category?")) return;
+    
+    setDeleting(id);
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      
+      if (res.ok) {
+        onRefresh();
+      }
+    } catch (error) {
+      console.error("Failed to delete category:", error);
+    } finally {
+      setDeleting(null);
+    }
+  };
 
-  const filtered = categories.filter((item) =>
-    item.name.toLowerCase().includes(search.toLowerCase())
-  );
+  if (loading) {
+    return (
+      <div className="p-4 space-y-3">
+        {[...Array(5)].map((_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  if (categories.length === 0) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-muted-foreground">No categories found</p>
+        <p className="text-sm text-muted-foreground mt-1">
+          Click "Add Category" to create your first category
+        </p>
+      </div>
+    );
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Category List</CardTitle>
-      </CardHeader>
-
-      <CardContent>
-        <div className="flex items-center justify-between mb-4">
-          <Input
-            className="max-w-sm"
-            placeholder="Search category..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <span className="text-sm text-muted-foreground">
-            {filtered.length} Categories
-          </span>
-        </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Slug</TableHead>
-              <TableHead>Articles</TableHead>
-              <TableHead className="w-16 text-center">
-                Action
-              </TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-[30%]">Name</TableHead>
+          <TableHead className="w-[30%]">Slug</TableHead>
+          <TableHead className="w-[20%] text-center">Articles</TableHead>
+          <TableHead className="w-[20%] text-right">Action</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {categories.map((category) => {
+          // ✅ Gunakan articleCount
+          const articleCount = category.articleCount || category._count?.articles || 0;
+          
+          return (
+            <TableRow key={category.id}>
+              <TableCell className="font-medium">{category.name || "—"}</TableCell>
+              <TableCell>
+                <Badge variant="secondary" className="font-mono text-xs">
+                  {category.slug || "—"}
+                </Badge>
+              </TableCell>
+              <TableCell className="text-center">
+                <Badge variant={articleCount > 0 ? "default" : "outline"}>
+                  {articleCount}
+                </Badge>
+              </TableCell>
+              <TableCell className="text-right">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem>
+                      <Eye className="h-4 w-4 mr-2" />
+                      View
+                    </DropdownMenuItem>
+                    <DropdownMenuItem>
+                      <Edit className="h-4 w-4 mr-2" />
+                      Edit
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      className="text-red-600"
+                      onClick={() => handleDelete(category.id)}
+                      disabled={deleting === category.id}
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {deleting === category.id ? "Deleting..." : "Delete"}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-
-          <TableBody>
-            {filtered.map((category) => (
-              <TableRow key={category.id}>
-                <TableCell className="font-medium">
-                  {category.name}
-                </TableCell>
-
-                <TableCell>{category.slug}</TableCell>
-
-                <TableCell>
-                  <Badge variant="secondary">
-                    {category._count.articles}
-                  </Badge>
-                </TableCell>
-
-                <TableCell className="text-center">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                      >
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem>
-                        <Pencil className="mr-2 h-4 w-4" />
-                        Edit
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem className="text-red-500">
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

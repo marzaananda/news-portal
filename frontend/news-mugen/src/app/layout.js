@@ -7,6 +7,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { AuthHeader } from "@/components/ui/AuthHeader";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { Albert_Sans } from "next/font/google";
+import { SettingsHeader } from "@/components/settings/SettingsHeader";
 
 const albertSans = Albert_Sans({
   subsets: ["latin"],
@@ -19,7 +20,6 @@ export default function RootLayout({ children }) {
   const pathname = usePathname();
 
   // ============ ADMIN PAGE ============
-  // Admin page pakai layout sendiri (sudah di admin/layout.js)
   const isAdminPage = pathname?.startsWith("/admin");
   if (isAdminPage) {
     return (
@@ -34,7 +34,6 @@ export default function RootLayout({ children }) {
   }
 
   // ============ EDITOR PAGE ============
-  // ✅ TAMBAHKAN INI - Editor page pakai layout sendiri (di editor/layout.js)
   const isEditorPage = pathname?.startsWith("/editor");
   if (isEditorPage) {
     return (
@@ -49,7 +48,6 @@ export default function RootLayout({ children }) {
   }
 
   // ============ USER PAGE ============
-  // ✅ TAMBAHKAN INI - User page pakai layout sendiri
   const isUserPage = pathname?.startsWith("/user");
   if (isUserPage) {
     return (
@@ -57,6 +55,25 @@ export default function RootLayout({ children }) {
         <body className="min-h-screen bg-background text-foreground">
           <ThemeProvider>
             <AuthProvider>{children}</AuthProvider>
+          </ThemeProvider>
+        </body>
+      </html>
+    );
+  }
+
+  // ============ SETTINGS PAGE ============
+  // ✅ TAMBAHKAN INI - Settings page pakai layout tanpa PublicHeader
+  const isSettingsPage = pathname?.startsWith("/settings");
+  if (isSettingsPage) {
+    return (
+      <html lang="id" className={albertSans.variable}>
+        <body className="min-h-screen bg-background text-foreground">
+          <ThemeProvider>
+            <AuthProvider>
+              {/* Settings Header (bisa dibuat terpisah) */}
+              <SettingsHeader />
+              <main>{children}</main>
+            </AuthProvider>
           </ThemeProvider>
         </body>
       </html>

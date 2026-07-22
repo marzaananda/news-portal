@@ -47,7 +47,7 @@ export default function PublicArticleDetail({ params }) {
   if (loading) {
     return (
       <div className="min-h-screen flex justify-center items-center">
-        <div className="text-gray-500">Loading article...</div>
+        <div className="text-foreground-500">Loading article...</div>
       </div>
     );
   }
@@ -64,7 +64,7 @@ export default function PublicArticleDetail({ params }) {
 
       <h1 className="text-3xl md:text-4xl font-bold mb-4">{article.title}</h1>
       
-      <div className="flex flex-wrap gap-4 text-sm text-gray-500 mb-6 pb-4 border-b">
+      <div className="flex flex-wrap gap-4 text-sm text-foreground-500 mb-6 pb-4 border-b">
         <span>👤 {article.author?.name}</span>
         <span>📅 {new Date(article.createdAt).toLocaleDateString("id-ID")}</span>
         <span>👁️ {article.views} views</span>
@@ -87,7 +87,7 @@ export default function PublicArticleDetail({ params }) {
       )}
 
       <div className="prose max-w-none">
-        <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">
+        <p className="text-foregorund-700 leading-relaxed whitespace-pre-wrap">
           {article.content}
         </p>
       </div>

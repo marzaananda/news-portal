@@ -37,13 +37,13 @@ export function EditorArticleEditor({ value, onChange, placeholder }) {
   };
 
   return (
-    <div className="border rounded-lg overflow-hidden">
+    <div className="rounded-lg border bg-card text-card-foreground overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap gap-1 p-2 border-b bg-gray-50">
+      <div className="flex flex-wrap gap-1 border-b bg-muted/50 p-2">
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBold().run()}
-          className={`p-2 rounded hover:bg-gray-200 ${
+          className={`rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
             editor.isActive("bold") ? "bg-gray-200" : ""
           }`}
         >
@@ -52,7 +52,7 @@ export function EditorArticleEditor({ value, onChange, placeholder }) {
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleItalic().run()}
-          className={`p-2 rounded hover:bg-gray-200 ${
+          className={`rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
             editor.isActive("italic") ? "bg-gray-200" : ""
           }`}
         >
@@ -61,7 +61,7 @@ export function EditorArticleEditor({ value, onChange, placeholder }) {
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-          className={`p-2 rounded hover:bg-gray-200 ${
+          className={`rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
             editor.isActive("bulletList") ? "bg-gray-200" : ""
           }`}
         >
@@ -70,39 +70,39 @@ export function EditorArticleEditor({ value, onChange, placeholder }) {
         <button
           type="button"
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          className={`p-2 rounded hover:bg-gray-200 ${
-            editor.isActive("orderedList") ? "bg-gray-200" : ""
+          className={`rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground ${
+            editor.isActive("orderedList") ? "bg-grbg-accent text-accent-foregrounday-200" : ""
           }`}
         >
           <ListOrdered className="w-4 h-4" />
         </button>
-        <div className="w-px h-8 bg-gray-300 mx-1" />
+        <div className="mx-1 h-8 w-px bg-border" />
         <button
           type="button"
           onClick={addImage}
-          className="p-2 rounded hover:bg-gray-200"
+          className="rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <ImageIcon className="w-4 h-4" />
         </button>
-        <div className="w-px h-8 bg-gray-300 mx-1" />
+        <div className="mx-1 h-8 w-px bg-border" />
         <button
           type="button"
           onClick={() => editor.chain().focus().undo().run()}
-          className="p-2 rounded hover:bg-gray-200"
+          className="rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <Undo className="w-4 h-4" />
         </button>
         <button
           type="button"
           onClick={() => editor.chain().focus().redo().run()}
-          className="p-2 rounded hover:bg-gray-200"
+          className="rounded-md p-2 transition-colors hover:bg-accent hover:text-accent-foreground"
         >
           <Redo className="w-4 h-4" />
         </button>
       </div>
 
       {/* Editor Content */}
-      <EditorContent editor={editor} className="prose max-w-none" />
+      <EditorContent editor={editor} className="prose dark:prose-invert max-w-none" />
     </div>
   );
 }
