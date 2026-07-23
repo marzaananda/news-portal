@@ -17,19 +17,47 @@ import CommentDeleteDialog from "./CommentDeleteDialog";
 export default function CommentsView() {
   const { token } = useAuth();
 
-  const [comments, setComments]           = useState([]);
-  const [loading, setLoading]             = useState(true);
-  const [search, setSearch]               = useState("");
-  const [statusFilter, setStatusFilter]   = useState("all");
-  const [pagination, setPagination]       = useState({
+  const [comments, setComments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [pagination, setPagination] = useState({
     page: 1, limit: 10, total: 0, totalPages: 0,
+  });
+  
+  // ✅ State untuk stats
+  const [stats, setStats] = useState({
+    total: 0,
+    published: 0,
+    flagged: 0,
+    hidden: 0,
   });
 
   const [selectedComment, setSelectedComment] = useState(null);
-  const [viewDialogOpen, setViewDialogOpen]   = useState(false);
+  const [viewDialogOpen, setViewDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [statusDialogOpen, setStatusDialogOpen] = useState(false);
-  const [newStatus, setNewStatus]             = useState("");
+  const [newStatus, setNewStatus] = useState("");
+
+  // ✅ Function untuk fetch stats
+  const fetchStats = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/comments/stats`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success) {
+          setStats(json.data);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch stats:", err);
+    }
+  }, [token]);
 
   const fetchComments = useCallback(async () => {
     if (!token) return;
@@ -72,9 +100,13 @@ export default function CommentsView() {
     }
   }, [token, search, statusFilter, pagination.page, pagination.limit]);
 
-  useEffect(() => { fetchComments(); }, [fetchComments]);
+  // ✅ Fetch comments dan stats
+  useEffect(() => {
+    fetchComments();
+    fetchStats();
+  }, [fetchComments, fetchStats]);
 
-  const handlePageChange  = (page) => setPagination(prev => ({ ...prev, page }));
+  const handlePageChange = (page) => setPagination(prev => ({ ...prev, page }));
 
   const handleStatusChange = async (commentId, status) => {
     try {
@@ -92,6 +124,7 @@ export default function CommentsView() {
       if (!res.ok) throw new Error("Failed to update status");
       toast.success(`Comment ${status.toLowerCase()} successfully`);
       fetchComments();
+      fetchStats(); // ✅ Refresh stats setelah update
       setStatusDialogOpen(false);
     } catch (err) {
       console.error(err);
@@ -108,6 +141,7 @@ export default function CommentsView() {
       if (!res.ok) throw new Error("Failed to delete comment");
       toast.success("Comment deleted successfully");
       fetchComments();
+      fetchStats(); // ✅ Refresh stats setelah delete
       setDeleteDialogOpen(false);
     } catch (err) {
       console.error(err);
@@ -115,15 +149,28 @@ export default function CommentsView() {
     }
   };
 
-  const openView = (comment) => { setSelectedComment(comment); setViewDialogOpen(true); };
-  const openStatus = (comment) => { setSelectedComment(comment); setNewStatus(comment.status); setStatusDialogOpen(true); };
-  const openDelete = (comment) => { setSelectedComment(comment); setDeleteDialogOpen(true); };
+  const openView = (comment) => { 
+    setSelectedComment(comment); 
+    setViewDialogOpen(true); 
+  };
+  
+  const openStatus = (comment) => { 
+    setSelectedComment(comment); 
+    setNewStatus(comment.status); 
+    setStatusDialogOpen(true); 
+  };
+  
+  const openDelete = (comment) => { 
+    setSelectedComment(comment); 
+    setDeleteDialogOpen(true); 
+  };
 
   return (
     <div className="space-y-4 md:space-y-6">
       <CommentsHeader total={pagination.total} />
 
-      <CommentsStats comments={comments} />
+      {/* ✅ Kirim stats yang sudah di-fetch */}
+      <CommentsStats stats={stats} />
 
       <div className="bg-background rounded-lg border overflow-hidden">
         <CommentsFilters
@@ -131,7 +178,10 @@ export default function CommentsView() {
           onSearchChange={setSearch}
           statusFilter={statusFilter}
           onStatusChange={setStatusFilter}
-          onRefresh={fetchComments}
+          onRefresh={() => {
+            fetchComments();
+            fetchStats();
+          }}
         />
 
         <CommentsTable

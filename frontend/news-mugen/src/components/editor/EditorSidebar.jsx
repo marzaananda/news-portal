@@ -25,7 +25,7 @@ export function EditorSidebar({ onClose }) {
     { icon: LayoutDashboard, label: "Dashboard", href: "/editor/dashboard" },
     { icon: FileText, label: "Artikel Saya", href: "/editor/article" },
     { icon: PlusCircle, label: "Buat Artikel", href: "/editor/article/create" },
-    { icon: UserCircle, label: "Profile", href: "/settings/profile" }, // ✅ Profile tab
+    { icon: UserCircle, label: "Profile", href: "/settings/profile" }, 
   ];
 
   const handleLogout = async () => {

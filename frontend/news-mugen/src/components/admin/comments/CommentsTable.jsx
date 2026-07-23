@@ -46,12 +46,12 @@ export default function CommentsTable({ comments, loading, onView, onChangeStatu
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[25%]">Comment</TableHead>
-              <TableHead className="w-[15%]">Author</TableHead>
-              <TableHead className="w-[20%]">Article</TableHead>
-              <TableHead className="w-[15%]">Status</TableHead>
-              <TableHead className="w-[15%]">Date</TableHead>
-              <TableHead className="w-[10%] text-right">Action</TableHead>
+              <TableHead className="w-[25%] text-center">Comment</TableHead>
+              <TableHead className="w-[15%] text-center">Author</TableHead>
+              <TableHead className="w-[20%] text-center">Article</TableHead>
+              <TableHead className="w-[15%] text-center">Status</TableHead>
+              <TableHead className="w-[15%] text-center">Date</TableHead>
+              <TableHead className="w-[10%] text-center">Action</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -81,7 +81,7 @@ export default function CommentsTable({ comments, loading, onView, onChangeStatu
                 <TableRow key={comment.id}>
                   <TableCell>
                     <div className="space-y-1">
-                      <p className="text-sm line-clamp-2">{truncate(comment.content)}</p>
+                      <p className="text-sm line-clamp-2 text-center">{truncate(comment.content)}</p>
                       {comment.replyCount > 0 && (
                         <Badge variant="outline" className="text-xs">
                           {comment.replyCount} replies
@@ -90,9 +90,9 @@ export default function CommentsTable({ comments, loading, onView, onChangeStatu
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-center">
                       <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <User className="h-4 w-4" />
+                        <User className="h-4 w-4 " />
                       </div>
                       <div>
                         <p className="text-sm font-medium">
@@ -105,15 +105,15 @@ export default function CommentsTable({ comments, loading, onView, onChangeStatu
                     </div>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 text-center">
                       <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                       <p className="text-sm truncate max-w-[150px]">
                         {comment.article?.title || "Unknown Article"}
                       </p>
                     </div>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant={statusColors[comment.status] || "secondary"}>
+                  <TableCell className="text-center">
+                    <Badge variant={statusColors[comment.status] || "secondary"} >
                       {statusMap[comment.status]?.label || comment.status}
                     </Badge>
                   </TableCell>
@@ -123,7 +123,7 @@ export default function CommentsTable({ comments, loading, onView, onChangeStatu
                       {formatDate(comment.createdAt)}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-center">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" className="h-8 w-8">
