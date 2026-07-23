@@ -1,4 +1,4 @@
-// src/modules/articles/articles.controller.ts
+// backend/src/modules/articles/articles.controller.ts
 import { 
   Controller, 
   Get, 
@@ -17,16 +17,21 @@ import {
   BadRequestException
 } from '@nestjs/common';
 import { ArticlesService } from './articles.service';
+import { CommentsService } from '../comments/comments.service'; // ✅ Import CommentsService
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { ArticleQueryDto } from './dto/article-query.dto';
+import { CreateCommentDto } from '../comments/dto/create-comments.dto'; // ✅ Import CreateCommentDto
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { Role } from '../../common/enums/role.enum';
 
 @Controller('articles')
 export class ArticlesController {
-  constructor(private readonly articlesService: ArticlesService) {}
+  constructor(
+    private readonly articlesService: ArticlesService,
+    private readonly commentsService: CommentsService, // ✅ Inject CommentsService
+  ) {}
 
   // ============ PUBLIC ROUTES ============
   
@@ -47,7 +52,7 @@ export class ArticlesController {
 
   // ============ EDITOR ROUTES (DILETAKKAN DI ATAS /:id) ============
   
-  // ✅ EDITOR: Lihat artikel saya sendiri
+  // EDITOR: Lihat artikel saya sendiri
   @Get('my/articles')
   @Roles(Role.EDITOR)
   async getMyArticles(
@@ -71,6 +76,35 @@ export class ArticlesController {
   @Roles(Role.ADMIN, Role.EDITOR)
   async findAllAdmin(@Query() query: ArticleQueryDto) {
     return this.articlesService.findAll(query);
+  }
+
+  // ============ COMMENTS ROUTES (NESTED) ============
+  
+  // ✅ NEW: GET /articles/:id/comments
+  @Public()
+  @Get(':id/comments')
+  async getArticleComments(@Param('id') articleId: string) {
+    return this.commentsService.getCommentsByArticle(articleId);
+  }
+
+  // ✅ NEW: POST /articles/:id/comments
+  @Post(':id/comments')
+  @HttpCode(HttpStatus.CREATED)
+  async addComment(
+    @Param('id') articleId: string,
+    @Body() createCommentDto: CreateCommentDto,
+    @Request() req,
+  ) {
+    // Pastikan articleId sesuai dengan yang di URL
+    createCommentDto.articleId = articleId;
+    return this.commentsService.create(createCommentDto, req.user.id);
+  }
+
+  // ✅ NEW: GET /articles/:id/comments/stats (Optional)
+  @Public()
+  @Get(':id/comments/stats')
+  async getArticleCommentsStats(@Param('id') articleId: string) {
+    return this.commentsService.getCommentsStatsByArticle(articleId);
   }
 
   // ============ PUBLIC DETAIL ROUTES (HARUS DI BAWAH ROUTE LAIN) ============

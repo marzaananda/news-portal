@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  
 }
 
 datasource db {
@@ -9,51 +8,56 @@ datasource db {
 }
 
 model Comment {
-  id         String    @id @default(uuid())
-  content    String    @db.Text
-  articleId  String
-  article    Article   @relation(fields: [articleId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId   String? 
-  parent     Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
-  replies    Comment[] @relation("CommentReplies")
-  isApproved Boolean   @default(true) 
-  createdAt  DateTime  @default(now())
-  reports Report[]
-  updatedAt  DateTime  @updatedAt
+  id        String    @id @default(cuid())
+  content   String    @db.Text
+  status    String    @default("PUBLISHED")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
   
-
+  authorId  String
+  articleId String
+  parentId  String?
+  
+  // Relations
+  author    User      @relation(fields: [authorId], references: [id])
+  article   Article   @relation(fields: [articleId], references: [id])
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id])
+  replies   Comment[] @relation("CommentReplies")
+  
+  likes     Like[]    
+  reports   Report[]
+  
   @@index([articleId])
-  @@index([userId])
-  @@index([createdAt])
+  @@index([authorId])
+  @@index([parentId])
+  @@index([status])
   @@map("comments")
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  username  String?   @unique  
-  email     String   @unique
-  password  String
-  role      String
-  avatar    String?
-  bio       String?  
-  location  String?  
-  website   String?  
-  isActive  Boolean  @default(true)
-  isOnline  Boolean  @default(false)
-  lastSeen  DateTime?
-  refreshToken String? 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String    @id @default(uuid())
+  name         String
+  username     String?   @unique
+  email        String    @unique
+  password     String
+  role         String
+  avatar       String?
+  bio          String?
+  location     String?
+  website      String?
+  isActive     Boolean   @default(true)
+  isOnline     Boolean   @default(false)
+  lastSeen     DateTime?
+  refreshToken String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   comments Comment[]
   likes    Like[]
 
   articles Article[]
 
-  reportsMade   Report[] @relation("Reporter")
+  reportsMade     Report[] @relation("Reporter")
   reportsReceived Report[] @relation("ReportedUser")
 }
 
@@ -80,7 +84,7 @@ model Article {
 
   comments Comment[]
   likes    Like[]
-  reports Report[]
+  reports  Report[]
 
   tags ArticleTag[]
   seo  SeoMeta?
@@ -131,58 +135,60 @@ model Like {
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
+  comment   Comment? @relation(fields: [commentId], references: [id])
+  commentId String?
 
-  @@unique([articleId, userId]) 
+  @@unique([articleId, userId])
   @@index([articleId])
   @@index([userId])
   @@map("likes")
 }
+
 model ReportCategory {
   id          String   @id @default(uuid())
-  name        String   @unique  
+  name        String   @unique
   description String?
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
-  
-  reports     Report[]
+
+  reports Report[]
 
   @@map("report_categories")
 }
 
 model Report {
-  id            String   @id @default(uuid())
-  reporterId    String
-  reporter      User     @relation("Reporter", fields: [reporterId], references: [id])
-  
+  id         String @id @default(uuid())
+  reporterId String
+  reporter   User   @relation("Reporter", fields: [reporterId], references: [id])
+
   reportedUserId String?
-  reportedUser   User?   @relation("ReportedUser", fields: [reportedUserId], references: [id])
+  reportedUser   User?    @relation("ReportedUser", fields: [reportedUserId], references: [id])
   articleId      String?
   article        Article? @relation(fields: [articleId], references: [id])
   commentId      String?
   comment        Comment? @relation(fields: [commentId], references: [id])
-  
-  categoryId     String
-  category       ReportCategory @relation(fields: [categoryId], references: [id])
-  
-  title          String?
-  description    String   @db.Text
-  evidence       String?
-  
-  priority       String   @default("MEDIUM")
-  status         String   @default("PENDING")
-  
-  adminNotes     String?  @db.Text
-  resolvedBy     String?
-  resolvedAt     DateTime?
-  
-  ipAddress      String?
-  userAgent      String?
-  
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
 
-  
-  history        ReportHistory[]  
+  categoryId String
+  category   ReportCategory @relation(fields: [categoryId], references: [id])
+
+  title       String?
+  description String  @db.Text
+  evidence    String?
+
+  priority String @default("MEDIUM")
+  status   String @default("PENDING")
+
+  adminNotes String?   @db.Text
+  resolvedBy String?
+  resolvedAt DateTime?
+
+  ipAddress String?
+  userAgent String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  history ReportHistory[]
 
   @@index([status])
   @@index([priority])
@@ -198,7 +204,7 @@ model ReportHistory {
   id          String   @id @default(uuid())
   reportId    String
   report      Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
-  action      String   
+  action      String
   oldStatus   String?
   newStatus   String?
   note        String?  @db.Text

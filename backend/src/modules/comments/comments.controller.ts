@@ -1,99 +1,83 @@
-// src/modules/comments/comments.controller.ts
-import { 
-  Controller, 
-  Get, 
-  Post, 
-  Body, 
-  Put, 
-  Param, 
+// backend/src/modules/comments/comments.controller.ts
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
   Delete,
+  Body,
+  Param,
   Query,
-  Request,
-  HttpCode,
+  UseGuards,
+  Req,
   HttpStatus,
-  Patch
+  HttpCode,
 } from '@nestjs/common';
 import { CommentsService } from './comments.service';
-import { UpdateCommentDto } from './dto/update-comments.dto';
 import { CreateCommentDto } from './dto/create-comments.dto';
+import { UpdateCommentDto } from './dto/update-comments.dto';
+import { JwtAuthGuard } from '../../common/guards/jwt.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { Role } from '../../common/enums/role.enum';
+import { Role } from '../../common/enums/role.enum'; // ✅ Import Role enum
 
-@Controller()
+@Controller('comments')
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class CommentsController {
-  constructor(private readonly commentsService: CommentsService) {}
+  constructor(private commentsService: CommentsService) {}
 
-  // PUBLIC: Lihat komentar artikel
-  @Public()
-  @Get('articles/:articleId/comments')
-  async getArticleComments(
-    @Param('articleId') articleId: string,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number
-  ) {
-    return this.commentsService.findByArticle(articleId, page, limit);
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async create(@Body() createCommentDto: CreateCommentDto, @Req() req) {
+    return this.commentsService.create(createCommentDto, req.user.id);
   }
 
-  // PUBLIC: Lihat detail komentar
-  @Public()
-  @Get('comments/:id')
+  @Get()
+  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
+  async findAll(@Query() query: any) {
+    return this.commentsService.findAll(query);
+  }
+
+  @Get('stats')
+  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
+  async getStats() {
+    return this.commentsService.getCommentsStats();
+  }
+
+  @Get(':id')
+  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
   async findOne(@Param('id') id: string) {
     return this.commentsService.findOne(id);
   }
 
-  // USER: Buat komentar baru
-  @Post('articles/:articleId/comments')
-  @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
-  @HttpCode(HttpStatus.CREATED)
-  async create(
-    @Param('articleId') articleId: string,
-    @Body() createCommentDto: CreateCommentDto,
-    @Request() req
-  ) {
-    return this.commentsService.create(articleId, req.user.id, createCommentDto);
-  }
-
-  // USER: Update komentar sendiri
-  @Put('comments/:id')
-  @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
+  @Put(':id')
   async update(
     @Param('id') id: string,
     @Body() updateCommentDto: UpdateCommentDto,
-    @Request() req
+    @Req() req,
   ) {
-    return this.commentsService.update(id, req.user.id, req.user.role, updateCommentDto);
+    return this.commentsService.update(id, updateCommentDto, req.user.id);
   }
 
-  // ADMIN/EDITOR: Hapus komentar
-  @Delete('comments/:id')
-  @Roles(Role.ADMIN, Role.EDITOR)
-  async remove(@Param('id') id: string, @Request() req) {
-    return this.commentsService.remove(id, req.user.id, req.user.role);
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  async remove(@Param('id') id: string, @Req() req) {
+    return this.commentsService.remove(id, req.user.id);
   }
 
-  // USER: Hapus komentar sendiri
-  @Delete('my/comments/:id')
-  @Roles(Role.USER, Role.EDITOR, Role.ADMIN)
-  async removeMyComment(@Param('id') id: string, @Request() req) {
-    return this.commentsService.remove(id, req.user.id, req.user.role);
-  }
-
-  // ADMIN/EDITOR: Moderasi komentar
-  @Patch('comments/:id/moderate')
-  @Roles(Role.ADMIN, Role.EDITOR)
-  async moderate(
+  @Put(':id/status')
+  @Roles(Role.ADMIN) // ✅ Gunakan enum
+  async updateStatus(
     @Param('id') id: string,
-    @Body('isApproved') isApproved: boolean,
-    @Request() req
+    @Body('status') status: string,
   ) {
-    return this.commentsService.moderate(id, isApproved, req.user.role);
+    return this.commentsService.updateStatus(id, status);
   }
 
-  // PUBLIC: Hitung komentar artikel
+  @Get('article/:articleId')
   @Public()
-  @Get('articles/:articleId/comments/count')
-  async getCommentCount(@Param('articleId') articleId: string) {
-    return this.commentsService.getCommentCount(articleId);
+  async getCommentsByArticle(@Param('articleId') articleId: string) {
+    return this.commentsService.getCommentsByArticle(articleId);
   }
 }

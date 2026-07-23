@@ -240,12 +240,38 @@ export class ReportService {
           select: { id: true, name: true, email: true, role: true, isActive: true }
         },
         article: {
-          select: { id: true, title: true, content: true, createdAt: true, author: true }
+          select: {
+            id: true,
+            title: true,
+            content: true,
+            createdAt: true,
+            author: {
+              select: {
+                id: true,
+                name: true,
+                username: true,
+                email: true
+              }
+            }
+          }
         },
+        // ✅ FIX: Ganti 'user' dengan 'author'
         comment: {
-          select: { id: true, content: true, createdAt: true, user: true }
+          select: {
+            id: true,
+            content: true,
+            createdAt: true,
+            author: {  // ← Gunakan 'author'
+              select: {
+                id: true,
+                name: true,
+                username: true,
+                email: true,
+                avatar: true
+              }
+            }
+          }
         },
-        // ✅ TAMBAHKAN HISTORY (diurutkan dari yang terbaru)
         history: {
           orderBy: { createdAt: 'desc' }
         }
