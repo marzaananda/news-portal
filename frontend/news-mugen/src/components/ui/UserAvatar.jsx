@@ -1,23 +1,33 @@
+// frontend/news-mugen/src/components/ui/UserAvatar.jsx
 "use client";
 
-import { User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-export default function UserAvatar({ user }) {
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+
+export default function UserAvatar({ user: propUser, className }) {
+    const { user: authUser } = useAuth();
+    const user = propUser || authUser;
+
+    if (!user) {
+        return (
+            <Avatar className={`h-9 w-9 ${className || ""}`}>
+                <AvatarFallback className="bg-muted text-muted-foreground">
+                    ?
+                </AvatarFallback>
+            </Avatar>
+        );
+    }
+
+    const initials = user.name
+        ? user.name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2)
+        : user.username?.charAt(0).toUpperCase() || "?";
+
     return (
-        <button
-            className="w-10 h-10 rounded-full border border-neutral-300 bg-background flex items-center justify-center hover:shadow-md transition
-      "
-        >
-            {user?.avatar ? (
-                <img
-                    name={user?.name}
-                    image={user?.avatar}
-                    alt="profile"
-                    className="w-full h-full object-cover rounded-full"
-                />
-            ) : (
-                <User size={18} />
-            )}
-        </button>
+        <Avatar className={`h-9 w-9 ${className || ""}`}>
+            <AvatarImage src={user.avatar} alt={user.name || user.username} />
+            <AvatarFallback className="bg-primary/10 text-primary">
+                {initials}
+            </AvatarFallback>
+        </Avatar>
     );
 }

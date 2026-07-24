@@ -20,7 +20,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { Role } from '../../common/enums/role.enum'; // ✅ Import Role enum
+import { Role } from '../../common/enums/role.enum'; 
 
 @Controller('comments')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -34,19 +34,19 @@ export class CommentsController {
   }
 
   @Get()
-  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
+  @Roles(Role.ADMIN, Role.EDITOR) 
   async findAll(@Query() query: any) {
     return this.commentsService.findAll(query);
   }
 
   @Get('stats')
-  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
+  @Roles(Role.ADMIN, Role.EDITOR) 
   async getStats() {
     return this.commentsService.getCommentsStats();
   }
 
   @Get(':id')
-  @Roles(Role.ADMIN, Role.EDITOR) // ✅ Gunakan enum
+  @Roles(Role.ADMIN, Role.EDITOR) 
   async findOne(@Param('id') id: string) {
     return this.commentsService.findOne(id);
   }
@@ -67,7 +67,7 @@ export class CommentsController {
   }
 
   @Put(':id/status')
-  @Roles(Role.ADMIN) // ✅ Gunakan enum
+  @Roles(Role.ADMIN) 
   async updateStatus(
     @Param('id') id: string,
     @Body('status') status: string,
