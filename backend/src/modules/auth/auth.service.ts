@@ -220,20 +220,25 @@ export class AuthService {
 
 
   private async generateTokens(userId: string, email: string, role: string) {
-    const payload = { sub: userId, email, role };
+    // ✅ Pastikan payload memiliki role
+    const payload = {
+      sub: userId,
+      email,
+      role,  // ← Role harus ada di sini
+    };
 
-    // Access token (short lived - 15 minutes)
+    console.log('🔑 Generating tokens with payload:', payload); // ✅ Debug
+
     const accessToken = this.jwtService.sign(payload, {
       secret: process.env.JWT_SECRET || 'super-secret-key',
-      expiresIn: '15m', // ← Langsung string, bukan dari variable
+      expiresIn: '15m',
     });
 
-    // Refresh token (long lived - 7 days)
     const refreshToken = this.jwtService.sign(
       { sub: userId },
       {
         secret: process.env.JWT_REFRESH_SECRET || 'refresh-secret-key',
-        expiresIn: '7d', // ← Langsung string
+        expiresIn: '7d',
       },
     );
 
