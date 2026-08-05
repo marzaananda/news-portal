@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { EditorSidebar } from "@/components/editor/EditorSidebar";
 import { EditorHeader } from "@/components/editor/EditorHeader";
+import { NotificationModal } from "@/components/notifications/NotificationModal"; // ✅ Import
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,10 @@ export default function EditorLayout({ children }) {
           <div className="flex-1 text-center font-semibold text-sm">
             Editor Panel
           </div>
-          <div className="w-9" /> {/* Spacer for centering */}
+          <div className="w-9 flex items-center justify-end">
+            {/* ✅ Tambahkan Notification di mobile */}
+            <NotificationModal role="editor" />
+          </div>
         </div>
       </div>
 
@@ -72,6 +76,27 @@ export default function EditorLayout({ children }) {
           <EditorSidebar />
         </div>
         <main className="flex-1 min-h-screen">
+          {/* Header with Notification */}
+          <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="flex h-16 items-center justify-end px-6 gap-4">
+              {/* ✅ Notification untuk Editor */}
+              <NotificationModal role="editor" />
+              
+              {/* User Avatar / Info */}
+              <div className="flex items-center gap-3">
+                <span className="text-sm text-muted-foreground hidden md:inline">
+                  {user?.name || user?.username}
+                </span>
+                <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                  <span className="text-sm font-medium">
+                    {user?.name?.charAt(0) || user?.username?.charAt(0) || "E"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Content */}
           <div className="p-4 md:p-6 max-w-7xl mx-auto">
             {children}
           </div>

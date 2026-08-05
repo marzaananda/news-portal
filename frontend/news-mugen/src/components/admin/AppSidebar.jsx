@@ -12,6 +12,7 @@ import {
   Megaphone,
   Bookmark,
   MessageCircle,
+  Bell,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -67,6 +68,11 @@ export function AppSidebar({ onLogout }) {
       title: "Comments",
       url: "/admin/comments",
       icon: MessageCircle,
+    },
+    {
+      title: "Notification",
+      url: "/admin/notifications",
+      icon: Bell,
     },
   ];
 

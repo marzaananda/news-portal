@@ -11,6 +11,7 @@ import SearchButton from "@/components/ui/SearchButton";
 import NavLink from "@/components/ui/NavLink";
 import MobileMenu from "@/components/ui/MobileMenu";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import { NotificationModal } from "@/components/notifications/NotificationModal"; // ✅ Import
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -172,6 +173,9 @@ export function PublicHeader() {
 
             {/* Right */}
             <div className="flex items-center gap-2">
+              {/* ✅ Notification Bell - User (hanya jika login) */}
+              {user && <NotificationModal role="user" />}
+              
               <ThemeToggle />
               <SearchButton />
             </div>

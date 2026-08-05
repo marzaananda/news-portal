@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/admin/AppSidebar";
 import { Button } from "@/components/ui/button";
+import { NotificationModal } from "@/components/notifications/NotificationModal"; // ✅ Import
 
 export default function AdminLayout({ children }) {
   const router = useRouter();
@@ -89,7 +90,7 @@ export default function AdminLayout({ children }) {
           {/* Header */}
           <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="flex h-16 items-center gap-2 px-3 sm:px-4 md:px-6">
-              {/* ✅ SidebarTrigger bawaan - otomatis responsive */}
+              {/* SidebarTrigger */}
               <SidebarTrigger className="-ml-2" />
               
               <div className="flex-1 min-w-0">
@@ -98,6 +99,10 @@ export default function AdminLayout({ children }) {
                 </h1>
               </div>
 
+              {/* ✅ Notification Bell - Admin */}
+              <NotificationModal role="admin" />
+
+              {/* User Info */}
               <div className="flex items-center gap-2 sm:gap-3">
                 <span className="text-xs sm:text-sm text-muted-foreground hidden sm:inline truncate max-w-[100px] md:max-w-[150px]">
                   {authUser?.name || authUser?.username}

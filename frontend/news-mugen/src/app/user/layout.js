@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { UserSidebar } from "@/components/user/UserSidebar";
 import { UserHeader } from "@/components/user/UserHeader";
+import { NotificationModal } from "@/components/notifications/NotificationModal"; // ✅ Import
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,10 +56,13 @@ export default function UserLayout({ children }) {
               <UserSidebar onClose={() => setIsMobileOpen(false)} />
             </SheetContent>
           </Sheet>
+          
           <div className="flex-1 text-center font-semibold text-sm">
             User Panel
           </div>
-          <div className="w-9" />
+          
+          {/* ✅ Notification untuk User */}
+          <NotificationModal role="user" />
         </div>
       </div>
 
@@ -68,6 +72,13 @@ export default function UserLayout({ children }) {
           <UserSidebar />
         </div>
         <main className="flex-1 min-h-screen">
+          {/* ✅ Header dengan Notification untuk User */}
+          <div className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="flex h-16 items-center justify-end px-4 md:px-6 gap-4">
+              <NotificationModal role="user" />
+              {/* Tambahkan UserHeader atau avatar di sini */}
+            </div>
+          </div>
           <div className="p-4 md:p-6 max-w-7xl mx-auto">
             {children}
           </div>
