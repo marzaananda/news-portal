@@ -3,10 +3,15 @@ import { Injectable, NotFoundException, ForbiddenException, BadRequestException 
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCommentDto } from './dto/create-comments.dto';
 import { UpdateCommentDto } from './dto/update-comments.dto';
+import { NotificationPriority, NotificationType } from '@prisma/client';
+import { NotificationsService } from '../notification/notifications.service';
 
 @Injectable()
 export class CommentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private notificationsService: NotificationsService, // ✅ Inject
+  ) {}
 
   async create(createCommentDto: CreateCommentDto, userId: string) {
     const { articleId, content, parentId } = createCommentDto;
@@ -24,7 +29,7 @@ export class CommentsService {
     // Cek apakah artikel ada
     const article = await this.prisma.article.findUnique({
       where: { id: articleId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, authorId: true, title: true },
     });
 
     if (!article) {
@@ -36,27 +41,7 @@ export class CommentsService {
       throw new BadRequestException('Cannot comment on unpublished article');
     }
 
-    // Jika parentId ada, cek apakah parent comment ada
-    if (parentId) {
-      const parent = await this.prisma.comment.findUnique({
-        where: { id: parentId },
-        select: { id: true, status: true, articleId: true },
-      });
-
-      if (!parent) {
-        throw new NotFoundException('Parent comment not found');
-      }
-
-      // ✅ Validasi: parent comment harus di artikel yang sama
-      if (parent.articleId !== articleId) {
-        throw new BadRequestException('Cannot reply to comment from different article');
-      }
-
-      if (parent.status !== 'PUBLISHED') {
-        throw new BadRequestException('Cannot reply to hidden or flagged comment');
-      }
-    }
-
+    // ✅ Buat comment dulu
     const comment = await this.prisma.comment.create({
       data: {
         content: content.trim(),
@@ -92,11 +77,96 @@ export class CommentsService {
       },
     });
 
+    // ✅ Dapatkan data commenter
+    const commenter = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { name: true, username: true },
+    });
+
+    // ✅ Jika parentId ada (reply), kirim notifikasi ke author parent comment
+    if (parentId) {
+      const parent = await this.prisma.comment.findUnique({
+        where: { id: parentId },
+        select: { id: true, status: true, articleId: true, authorId: true },
+      });
+
+      if (parent && parent.authorId !== userId) {
+        await this.notificationsService.create({
+          type: NotificationType.COMMENT_REPLY, // ✅ Dari Prisma
+          title: 'New Reply to Your Comment 💬',
+          message: `${commenter?.name || commenter?.username || 'Someone'} replied to your comment: "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
+          userId: parent.authorId,
+          actorId: userId,
+          priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
+          link: `/articles/${articleId}#comment-${parentId}`,
+          metadata: {
+            commentId: parentId,
+            articleId,
+            content: content.substring(0, 500),
+            replyId: comment.id,
+          },
+        });
+      }
+    }
+
+    // ✅ Kirim notifikasi ke author artikel (jika bukan dirinya sendiri dan bukan reply)
+    if (!parentId && article.authorId !== userId) {
+      await this.notificationsService.create({
+        type: NotificationType.ARTICLE_COMMENT, // ✅ Dari Prisma
+        title: 'New Comment on Your Article 💬',
+        message: `${commenter?.name || commenter?.username || 'Someone'} commented on "${article.title}": "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
+        userId: article.authorId,
+        actorId: userId,
+        priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
+        link: `/articles/${articleId}#comment-${comment.id}`,
+        metadata: {
+          articleId,
+          articleTitle: article.title,
+          commentId: comment.id,
+          content: content.substring(0, 500),
+        },
+      });
+    }
+
+    // ✅ Extract mentions dan kirim notifikasi
+    const mentions = this.extractMentions(content);
+    
+    for (const username of mentions) {
+      const mentionedUser = await this.prisma.user.findUnique({
+        where: { username: username.toLowerCase() },
+      });
+
+      if (mentionedUser && mentionedUser.id !== userId) {
+        await this.notificationsService.create({
+          type: NotificationType.MENTION, // ✅ Dari Prisma
+          title: 'You Were Mentioned 📝',
+          message: `${commenter?.name || commenter?.username || 'Someone'} mentioned you in a comment: "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
+          userId: mentionedUser.id,
+          actorId: userId,
+          priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
+          link: `/articles/${articleId}#comment-${comment.id}`,
+          metadata: {
+            commentId: comment.id,
+            articleId,
+            content: content.substring(0, 500),
+          },
+        });
+      }
+    }
+
     return {
       success: true,
       message: 'Comment created successfully',
       data: comment,
     };
+  }
+
+  // ✅ Method untuk extract mentions dari text
+  private extractMentions(text: string): string[] {
+    const regex = /@(\w+)/g;
+    const matches = text.match(regex);
+    if (!matches) return [];
+    return matches.map(m => m.substring(1).toLowerCase());
   }
 
   async findAll(query: any) {

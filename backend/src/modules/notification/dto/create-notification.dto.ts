@@ -1,10 +1,6 @@
 // backend/src/modules/notifications/dto/create-notification.dto.ts
 import { IsString, IsNotEmpty, IsUUID, IsOptional, IsEnum, IsObject } from 'class-validator';
-import { 
-  NotificationType, 
-  NotificationPriority,
-  NotificationStatus
-} from '../../../common/enums/notification-type.enum';
+import { NotificationType, NotificationPriority, NotificationStatus } from '@prisma/client'; // ✅ Import dari Prisma
 
 export class CreateNotificationDto {
   @IsEnum(NotificationType)

@@ -8,6 +8,7 @@ import {
   Body,
   Request,
   UseGuards,
+  BadRequestException,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -77,17 +78,30 @@ export class RoleRequestsController {
     @Body('adminNote') adminNote: string,
     @Request() req,
   ) {
-    const user = await this.usersService.approveRoleRequest(
+    console.log('📝 Approve Role Request - User ID:', id);
+    console.log('📝 Role:', role);
+    console.log('📝 Approved:', approved);
+    console.log('📝 Admin Note:', adminNote);
+
+    // ✅ Validasi role
+    const validRoles = ['USER', 'EDITOR', 'ADMIN'];
+    if (!role || !validRoles.includes(role)) {
+      throw new BadRequestException(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
+    }
+
+    // ✅ Validasi approved
+    if (approved === undefined || approved === null) {
+      throw new BadRequestException('Approved status is required');
+    }
+
+    const result = await this.usersService.approveRoleRequest(
       id,
       req.user.id,
       role,
       approved,
-      adminNote,
+      adminNote || '',
     );
-    return {
-      success: true,
-      message: `User role ${approved ? 'updated to' : 'rejected for'} ${role}`,
-      data: user,
-    };
+
+    return result;
   }
 }

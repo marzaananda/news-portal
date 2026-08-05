@@ -2,6 +2,7 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notification/notifications.service';
+import { NotificationPriority, NotificationType } from '@prisma/client';
 
 @Injectable()
 export class UsersService {
@@ -277,59 +278,64 @@ export class UsersService {
   }
 
   // ============ APPROVE/REJECT ROLE REQUEST (ADMIN) ============
-  async approveRoleRequest(
-    userId: string,
-    adminId: string,
-    role: string,
-    approved: boolean,
-    adminNote?: string,
-  ) {
-    const validRoles = ['USER', 'EDITOR', 'ADMIN'];
-    if (!validRoles.includes(role)) {
-      throw new BadRequestException(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
-    }
+async approveRoleRequest(
+  userId: string,
+  adminId: string,
+  role: string,
+  approved: boolean,
+  adminNote?: string,
+) {
+  const validRoles = ['USER', 'EDITOR', 'ADMIN'];
+  if (!validRoles.includes(role)) {
+    throw new BadRequestException(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
+  }
 
-    const userToUpdate = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
+  const userToUpdate = await this.prisma.user.findUnique({
+    where: { id: userId },
+  });
 
-    if (!userToUpdate) {
-      throw new NotFoundException('User not found');
-    }
+  if (!userToUpdate) {
+    throw new NotFoundException('User not found');
+  }
 
-    if (userId === adminId) {
-      throw new ForbiddenException('You cannot change your own role');
-    }
+  if (userId === adminId) {
+    throw new ForbiddenException('You cannot change your own role');
+  }
 
-    if (userToUpdate.upgradeRequestStatus !== 'PENDING') {
-      throw new BadRequestException('No pending role request for this user');
-    }
+  // ✅ Cek status dengan lebih baik
+  console.log('📝 User upgrade status:', userToUpdate.upgradeRequestStatus);
+  
+  // ✅ Jika tidak ada pending request, tetap bisa update role (direct change)
+  const isApproved = approved !== undefined ? approved : true;
 
-    const isApproved = approved !== undefined ? approved : true;
+  const updateData: any = {
+    role,
+  };
 
-    const updateData: any = {
-      role,
-    };
+  // ✅ Update status request jika ada
+  if (userToUpdate.upgradeRequestStatus === 'PENDING') {
+    updateData.upgradeRequestStatus = isApproved ? 'APPROVED' : 'REJECTED';
+  } else {
+    // ✅ Jika tidak ada pending request, tetap update role tanpa mengubah status
+    console.log('📝 No pending request, updating role directly');
+  }
 
-    if (userToUpdate.upgradeRequestStatus === 'PENDING') {
-      updateData.upgradeRequestStatus = isApproved ? 'APPROVED' : 'REJECTED';
-    }
+  const updatedUser = await this.prisma.user.update({
+    where: { id: userId },
+    data: updateData,
+    select: {
+      id: true,
+      name: true,
+      username: true,
+      email: true,
+      role: true,
+      upgradeRequestStatus: true,
+      updatedAt: true,
+    },
+  });
 
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        email: true,
-        role: true,
-        upgradeRequestStatus: true,
-        updatedAt: true,
-      },
-    });
-
-    // Kirim notifikasi ke user
+  // ✅ Kirim notifikasi ke user jika ada pending request
+  if (userToUpdate.upgradeRequestStatus === 'PENDING') {
     if (isApproved) {
       await this.notificationsService.notifyRoleApproved(
         userId,
@@ -343,7 +349,29 @@ export class UsersService {
         adminNote || 'Your request has been rejected. Please contact admin for more information.',
       );
     }
-
-    return updatedUser;
+  } else {
+    // ✅ Kirim notifikasi untuk direct role change
+    await this.notificationsService.create({
+      type: NotificationType.SYSTEM_ANNOUNCEMENT,
+      title: 'Role Updated by Admin',
+      message: `Your role has been updated to ${role} by admin. ${adminNote || ''}`,
+      userId: userId,
+      actorId: adminId,
+      priority: NotificationPriority.MEDIUM,
+      link: `/settings/profile`,
+      metadata: {
+        newRole: role,
+        oldRole: userToUpdate.role,
+        adminNote,
+        changedBy: adminId,
+      },
+    });
   }
+
+  return {
+    success: true,
+    message: `User role ${isApproved ? 'updated to' : 'rejected for'} ${role}`,
+    data: updatedUser,
+  };
+}
 }
