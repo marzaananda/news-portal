@@ -1,185 +1,207 @@
-// src/components/admin/articles/ArticleForm.jsx
+// frontend/news-mugen/src/components/admin/article/ArticleForm.jsx
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ArticleEditor } from "./ArticleEditor";
-import { ImageUpload } from "./ImageUpload";
-import { Loader2 } from "lucide-react";
+import { MarkdownEditor } from "@/components/editor/MarkdownEditor";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
 
 export function ArticleForm({
   initialData,
-  onSubmit,
-  categories = [],
-  tags = [],
+  categories,
+  tags,
   loading,
   error,
-  submitLabel = "Create Article",
+  onSubmit,
+  submitLabel = "Submit",
 }) {
-  const [formData, setFormData] = useState(
-    initialData || {
-      title: "",
-      content: "",
-      excerpt: "",
-      categoryId: "",
-      tagIds: [],
-      featuredImage: "",
-      isFeatured: false,
-    }
-  );
+  const [formData, setFormData] = useState({
+    title: initialData?.title || "",
+    content: initialData?.content || "",
+    excerpt: initialData?.excerpt || "",
+    categoryId: initialData?.categoryId || "",
+    tagIds: initialData?.tagIds || [],
+    featuredImage: initialData?.featuredImage || "",
+    isFeatured: initialData?.isFeatured || false,
+  });
 
-  const handleTagChange = (tagId) => {
-    setFormData((prev) => ({
-      ...prev,
-      tagIds: prev.tagIds.includes(tagId)
-        ? prev.tagIds.filter((id) => id !== tagId)
-        : [...prev.tagIds, tagId],
-    }));
-  };
+  const [selectedTags, setSelectedTags] = useState(initialData?.tagIds || []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit(formData);
+    
+    if (!formData.title.trim()) {
+      toast.error("Title is required");
+      return;
+    }
+    
+    if (!formData.content.trim()) {
+      toast.error("Content is required");
+      return;
+    }
+
+    onSubmit({
+      ...formData,
+      tagIds: selectedTags,
+    });
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {error && (
-        <div className="rounded-lg border border-destructive/20 bg-destructive/10 text-destructive p-4">
-          {error}
-        </div>
-      )}
-
       {/* Title */}
-      <div>
-        <label className="text-sm font-medium text-foreground">
-          Judul <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
+      <div className="space-y-2">
+        <Label htmlFor="title">Title *</Label>
+        <Input
+          id="title"
+          placeholder="Enter article title..."
           value={formData.title}
-          onChange={(e) =>
-            setFormData({ ...formData, title: e.target.value })
-          }
-          required
-          className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-          placeholder="Masukkan judul artikel..."
+          onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          disabled={loading}
         />
       </div>
 
-      {/* Category & Tags */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-sm font-medium mb-1">
-            Kategori <span className="text-red-500">*</span>
-          </label>
-          <select
-            value={formData.categoryId}
-            onChange={(e) =>
-              setFormData({ ...formData, categoryId: e.target.value })
-            }
-            required
-            className="w-full rounded-lg border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
-          >
-            <option value="">Pilih kategori</option>
+      {/* Category */}
+      <div className="space-y-2">
+        <Label>Category</Label>
+        <Select
+          value={formData.categoryId}
+          onValueChange={(value) =>
+            setFormData({ ...formData, categoryId: value })
+          }
+          disabled={loading}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select category" />
+          </SelectTrigger>
+          <SelectContent>
             {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
+              <SelectItem key={cat.id} value={cat.id}>
                 {cat.name}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </div>
+          </SelectContent>
+        </Select>
+      </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-1">Tag</label>
-          <div className="flex flex-wrap gap-2 p-3 border rounded-lg">
+      {/* ✅ Content - Markdown Editor */}
+      <div className="space-y-2">
+        <Label>Content *</Label>
+        <MarkdownEditor
+          value={formData.content}
+          onChange={(html) => setFormData({ ...formData, content: html })}
+          placeholder="Write your article content here..."
+          height={500}
+          preview={true}
+        />
+        <p className="text-xs text-muted-foreground">
+          Supports Markdown: # Heading, **bold**, *italic*, - list, `code`, [link](url), ![image](url)
+        </p>
+      </div>
+
+      {/* Excerpt */}
+      <div className="space-y-2">
+        <Label>Excerpt (Summary)</Label>
+        <textarea
+          className="w-full min-h-[100px] p-3 border rounded-md bg-background resize-y"
+          placeholder="Brief summary of your article..."
+          value={formData.excerpt}
+          onChange={(e) => setFormData({ ...formData, excerpt: e.target.value })}
+          disabled={loading}
+        />
+        <p className="text-xs text-muted-foreground">
+          {formData.excerpt.length} characters
+        </p>
+      </div>
+
+      {/* Tags */}
+      <div className="space-y-2">
+        <Label>Tags</Label>
+        <Select
+          onValueChange={(value) => {
+            if (!selectedTags.includes(value)) {
+              setSelectedTags([...selectedTags, value]);
+            }
+          }}
+          disabled={loading}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder="Select tags..." />
+          </SelectTrigger>
+          <SelectContent>
             {tags.map((tag) => (
-              <label
-                key={tag.id}
-                className={`px-3 py-1 rounded-full text-sm cursor-pointer transition ${formData.tagIds.includes(tag.id)
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
-                  }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={formData.tagIds.includes(tag.id)}
-                  onChange={() => handleTagChange(tag.id)}
-                  className="hidden"
-                />
+              <SelectItem key={tag.id} value={tag.id}>
                 {tag.name}
-              </label>
+              </SelectItem>
             ))}
-          </div>
+          </SelectContent>
+        </Select>
+        <div className="flex flex-wrap gap-2 mt-2">
+          {selectedTags.map((tagId) => {
+            const tag = tags.find((t) => t.id === tagId);
+            return (
+              <div
+                key={tagId}
+                className="flex items-center gap-1 px-2 py-1 bg-muted rounded-md text-sm"
+              >
+                {tag?.name || tagId}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSelectedTags(selectedTags.filter((id) => id !== tagId))
+                  }
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {/* Featured Image */}
-      <ImageUpload
-        value={formData.featuredImage}
-        onUpload={(url) => setFormData({ ...formData, featuredImage: url })}
-        label="Gambar Unggulan"
-      />
-
-      {/* Excerpt */}
-      <div>
-        <label className="block text-sm font-medium mb-1">
-          Ringkasan
-          <span className="text-xs text-text-muted-foreground ml-2">(opsional)</span>
-        </label>
-        <textarea
-          value={formData.excerpt}
+      <div className="space-y-2">
+        <Label>Featured Image URL</Label>
+        <Input
+          placeholder="https://example.com/image.jpg"
+          value={formData.featuredImage}
           onChange={(e) =>
-            setFormData({ ...formData, excerpt: e.target.value })
+            setFormData({ ...formData, featuredImage: e.target.value })
           }
-          rows={3}
-          className="w-full rounded-lg border bg-background px-3 py-2 focus:outline-none focus:ring-2 focus:ring-ring"
-          placeholder="Tulis ringkasan singkat artikel..."
-        />
-      </div>
-
-      {/* Content */}
-      <div>
-        <label className="block text-sm font-medium mb-1">
-          Konten <span className="text-red-500">*</span>
-        </label>
-        <ArticleEditor
-          value={formData.content}
-          onChange={(content) => setFormData({ ...formData, content })}
-          placeholder="Mulai menulis artikel di sini..."
-        />
-      </div>
-
-      {/* Featured */}
-      <div>
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={formData.isFeatured}
-            onChange={(e) =>
-              setFormData({ ...formData, isFeatured: e.target.checked })
-            }
-            className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
-          />
-          <span className="text-sm">Jadikan artikel unggulan</span>
-        </label>
-      </div>
-
-      {/* Buttons */}
-      <div className="flex gap-3 pt-4 border-t border-border">
-        <Button
-          type="submit"
           disabled={loading}
-          className="gap-2"
-        >
-          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          {submitLabel}
-        </Button>
-        <Button variant="outline" asChild>
-          <Link href="/admin/articles">
-            Batal
-          </Link>
+        />
+        {formData.featuredImage && (
+          <div className="mt-2">
+            <img
+              src={formData.featuredImage}
+              alt="Featured"
+              className="max-h-48 rounded-md object-cover"
+              onError={(e) => (e.target.style.display = "none")}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Error */}
+      {error && (
+        <div className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-md text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Submit */}
+      <div className="flex justify-end gap-2">
+        <Button type="submit" disabled={loading}>
+          {loading ? "Saving..." : submitLabel}
         </Button>
       </div>
     </form>

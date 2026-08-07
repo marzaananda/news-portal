@@ -4,9 +4,13 @@
 import { useState, useEffect, use } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 export default function PublicArticleDetail({ params }) {
-  // ✅ Cara 2: Unwrap params dengan React.use() di component body
   const resolvedParams = use(params);
   const { slug } = resolvedParams;
   
@@ -47,7 +51,7 @@ export default function PublicArticleDetail({ params }) {
   if (loading) {
     return (
       <div className="min-h-screen flex justify-center items-center">
-        <div className="text-foreground-500">Loading article...</div>
+        <div className="animate-pulse text-muted-foreground">Loading article...</div>
       </div>
     );
   }
@@ -58,20 +62,27 @@ export default function PublicArticleDetail({ params }) {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <Link href="/public/article" className="text-blue-600 hover:underline mb-4 inline-block">
-        ← Back to articles
+      <Link 
+        href="/public/article" 
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition mb-6"
+      >
+        ← Kembali ke artikel
       </Link>
 
       <h1 className="text-3xl md:text-4xl font-bold mb-4">{article.title}</h1>
       
-      <div className="flex flex-wrap gap-4 text-sm text-foreground-500 mb-6 pb-4 border-b">
-        <span>👤 {article.author?.name}</span>
-        <span>📅 {new Date(article.createdAt).toLocaleDateString("id-ID")}</span>
-        <span>👁️ {article.views} views</span>
+      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6 pb-4 border-b">
+        <span>👤 {article.author?.name || 'Unknown'}</span>
+        <span>📅 {new Date(article.createdAt).toLocaleDateString('id-ID', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        })}</span>
+        <span>👁️ {article.views || 0} views</span>
         {article.category && (
           <Link 
             href={`/public/category/${article.category.slug}`}
-            className="text-blue-600 hover:underline"
+            className="text-primary hover:underline"
           >
             📁 {article.category.name}
           </Link>
@@ -79,28 +90,69 @@ export default function PublicArticleDetail({ params }) {
       </div>
 
       {article.featuredImage && (
-        <img
-          src={article.featuredImage}
-          alt={article.title}
-          className="w-full rounded-lg mb-6"
-        />
+        <div className="mb-6 rounded-lg overflow-hidden">
+          <img
+            src={article.featuredImage}
+            alt={article.title}
+            className="w-full max-h-[500px] object-cover"
+            onError={(e) => (e.target.style.display = 'none')}
+          />
+        </div>
       )}
 
-      <div className="prose max-w-none">
-        <p className="text-foregorund-700 leading-relaxed whitespace-pre-wrap">
+      {/* ✅ Content dengan ReactMarkdown */}
+      <div className="prose prose-sm sm:prose-base lg:prose-lg max-w-none
+                        prose-headings:font-bold
+                        prose-a:text-primary prose-a:no-underline hover:prose-a:underline
+                        prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded
+                        prose-pre:bg-muted prose-pre:p-4 prose-pre:rounded-lg">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeRaw]}
+          components={{
+            code({ node, inline, className, children, ...props }) {
+              const match = /language-(\w+)/.exec(className || '');
+              return !inline && match ? (
+                <SyntaxHighlighter
+                  style={vscDarkPlus}
+                  language={match[1]}
+                  PreTag="div"
+                  {...props}
+                >
+                  {String(children).replace(/\n$/, '')}
+                </SyntaxHighlighter>
+              ) : (
+                <code className={className} {...props}>
+                  {children}
+                </code>
+              );
+            },
+            img: ({ node, ...props }) => (
+              <img 
+                {...props} 
+                className="rounded-lg shadow-md max-h-[500px] w-auto object-contain"
+                loading="lazy"
+              />
+            ),
+            a: ({ node, ...props }) => (
+              <a {...props} target="_blank" rel="noopener noreferrer" />
+            ),
+          }}
+        >
           {article.content}
-        </p>
+        </ReactMarkdown>
       </div>
 
+      {/* Tags */}
       {article.tags && article.tags.length > 0 && (
-        <div className="mt-6 pt-4 border-t">
-          <h3 className="font-semibold mb-2">Tags:</h3>
+        <div className="mt-8 pt-4 border-t">
+          <h3 className="font-semibold mb-3">Tags:</h3>
           <div className="flex flex-wrap gap-2">
             {article.tags.map((tag) => (
               <Link
                 key={tag.id}
                 href={`/public/tag/${tag.slug}`}
-                className="px-2 py-1 bg-gray-100 text-gray-600 rounded-full text-sm hover:bg-gray-200"
+                className="px-3 py-1 bg-muted text-muted-foreground rounded-full text-sm hover:bg-muted/80 transition"
               >
                 #{tag.name}
               </Link>
