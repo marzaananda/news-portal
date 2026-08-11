@@ -11,14 +11,45 @@ import TagFormDialog from "./TagFormDialog";
 import TagDeleteDialog from "./TagDeleteDialog";
 
 function buildChartData(tags) {
+  // 1. Buat map untuk 10 bulan terakhir
   const monthMap = {};
+  const now = new Date();
+  
+  // ✅ Inisialisasi 10 bulan terakhir dengan nilai 0
+  for (let i = 9; i >= 0; i--) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = date.toLocaleString("en-US", { month: "short", year: "2-digit" });
+    monthMap[key] = 0;
+  }
+
+  // 2. Hitung tags per bulan
   tags.forEach((tag) => {
+    if (!tag.createdAt) return;
     const date = new Date(tag.createdAt);
     if (isNaN(date)) return;
-    const key = date.toLocaleString("en-US", { month: "short", year: "2-digit" });
-    monthMap[key] = (monthMap[key] || 0) + 1;
+    
+    // Cek apakah tanggal dalam 10 bulan terakhir
+    const monthsAgo = (now.getFullYear() - date.getFullYear()) * 12 + (now.getMonth() - date.getMonth());
+    if (monthsAgo >= 0 && monthsAgo < 10) {
+      const key = date.toLocaleString("en-US", { month: "short", year: "2-digit" });
+      if (monthMap[key] !== undefined) {
+        monthMap[key] += 1;
+      }
+    }
   });
-  return Object.entries(monthMap).map(([month, count]) => ({ month, count }));
+
+  // 3. Konversi ke array dan urutkan berdasarkan bulan
+  return Object.entries(monthMap)
+    .map(([month, count]) => ({ month, count }))
+    .sort((a, b) => {
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const aMonth = months.indexOf(a.month.split(' ')[0]);
+      const bMonth = months.indexOf(b.month.split(' ')[0]);
+      const aYear = parseInt(a.month.split(' ')[1]);
+      const bYear = parseInt(b.month.split(' ')[1]);
+      if (aYear !== bYear) return aYear - bYear;
+      return aMonth - bMonth;
+    });
 }
 
 export default function TagsView() {
