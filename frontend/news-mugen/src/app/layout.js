@@ -88,7 +88,7 @@ export default function RootLayout({ children }) {
         <body className="min-h-screen bg-background text-foreground">
           <ThemeProvider>
             <AuthProvider>
-              <AuthHeader />
+              {/* <AuthHeader />/ */}
               <main>{children}</main>
             </AuthProvider>
           </ThemeProvider>
