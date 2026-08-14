@@ -72,11 +72,12 @@ const getRequestStatusBadge = (status) => {
 export default function UserTable({ 
   users, 
   loading, 
-  onRoleChange, 
-  onToggleActive,
+  actionLoading = {},
   onApproveRole,
   onRejectRole,
-  actionLoading = {},
+  onOpenRoleDialog,
+  onOpenToggleDialog,
+  onOpenDeleteDialog,
 }) {
   const [roleChangeTarget, setRoleChangeTarget] = useState(null);
   const [newRole, setNewRole] = useState("");
@@ -84,20 +85,29 @@ export default function UserTable({
 
   const isLoading = (userId) => actionLoading[userId] || localLoading[userId];
 
+  // ✅ Handler untuk role change dari dropdown (langsung)
   const handleRoleChange = async (userId, role) => {
     setLocalLoading((prev) => ({ ...prev, [userId]: true }));
     try {
-      await onRoleChange(userId, role);
+      // Panggil onOpenRoleDialog untuk membuka dialog
+      const user = users.find((u) => u.id === userId);
+      if (user) {
+        onOpenRoleDialog(user);
+      }
     } finally {
       setLocalLoading((prev) => ({ ...prev, [userId]: false }));
       setRoleChangeTarget(null);
     }
   };
 
+  // ✅ Handler untuk toggle active
   const handleToggleActive = async (userId, currentStatus) => {
     setLocalLoading((prev) => ({ ...prev, [userId]: true }));
     try {
-      await onToggleActive(userId, currentStatus);
+      const user = users.find((u) => u.id === userId);
+      if (user) {
+        onOpenToggleDialog(user);
+      }
     } finally {
       setLocalLoading((prev) => ({ ...prev, [userId]: false }));
     }
@@ -200,7 +210,7 @@ export default function UserTable({
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
-                      {/* ✅ Approve/Reject - hanya jika pending */}
+                      {/* Approve/Reject - hanya jika pending */}
                       {hasPendingRequest && (
                         <>
                           <Button
@@ -237,7 +247,7 @@ export default function UserTable({
                         </>
                       )}
 
-                      {/* ✅ Dropdown untuk actions lainnya */}
+                      {/* Dropdown untuk actions lainnya */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button
@@ -258,19 +268,18 @@ export default function UserTable({
                           <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuSeparator />
                           
+                          {/* ✅ Ubah Role - Buka Dialog */}
                           <DropdownMenuItem
-                            onClick={() => {
-                              setRoleChangeTarget(user.id);
-                              setNewRole(user.role);
-                            }}
+                            onClick={() => onOpenRoleDialog(user)}
                             className="flex items-center gap-2 cursor-pointer"
                           >
                             <UserCog className="w-4 h-4" />
                             <span>Ubah Role</span>
                           </DropdownMenuItem>
                           
+                          {/* ✅ Toggle Active - Buka Dialog */}
                           <DropdownMenuItem
-                            onClick={() => handleToggleActive(user.id, isActive)}
+                            onClick={() => onOpenToggleDialog(user)}
                             className={`flex items-center gap-2 cursor-pointer ${
                               isActive ? "text-red-600" : "text-green-600"
                             }`}
@@ -298,45 +307,6 @@ export default function UserTable({
         </Table>
       </div>
 
-      {/* Role Change Dialog */}
-      <AlertDialog
-        open={!!roleChangeTarget}
-        onOpenChange={() => setRoleChangeTarget(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Ubah Role Pengguna</AlertDialogTitle>
-            <AlertDialogDescription>
-              Pilih role baru untuk pengguna ini. Perubahan akan langsung berlaku.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <div className="py-4">
-            <Select value={newRole} onValueChange={setNewRole}>
-              <SelectTrigger>
-                <SelectValue placeholder="Pilih role" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="USER">User</SelectItem>
-                <SelectItem value="EDITOR">Editor</SelectItem>
-                <SelectItem value="ADMIN">Admin</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (roleChangeTarget && newRole) {
-                  handleRoleChange(roleChangeTarget, newRole);
-                }
-              }}
-              disabled={!newRole}
-            >
-              Simpan
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
