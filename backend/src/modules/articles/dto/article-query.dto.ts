@@ -1,4 +1,5 @@
-// src/modules/articles/dto/article-query.dto.ts
+// backend/src/modules/articles/dto/article-query.dto.ts
+
 import { 
   IsOptional, 
   IsString, 
@@ -63,6 +64,12 @@ export class ArticleQueryDto {
   @IsString()
   @IsIn(['DRAFT', 'PUBLISHED', 'ARCHIVED'])
   status?: string;
+
+  // ✅ TAMBAHKAN INI - FILTER BY TYPE (ARTICLE / NEWS)
+  @IsOptional()
+  @IsString()
+  @IsIn(['ARTICLE', 'NEWS'])
+  type?: string;
 
   // FILTER BY DATE RANGE
   @IsOptional()

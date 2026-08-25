@@ -1,0 +1,9 @@
+-- AlterTable
+ALTER TABLE "Article" ADD COLUMN     "isBreaking" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "isVerified" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "newsDate" TIMESTAMP(3),
+ADD COLUMN     "newsLocation" TEXT,
+ADD COLUMN     "newsSource" TEXT,
+ADD COLUMN     "type" TEXT NOT NULL DEFAULT 'ARTICLE',
+ALTER COLUMN "excerpt" DROP NOT NULL,
+ALTER COLUMN "status" SET DEFAULT 'DRAFT';

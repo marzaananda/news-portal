@@ -139,32 +139,42 @@ model User {
 }
 
 model Article {
-  id            String  @id @default(uuid())
+  id            String   @id @default(uuid())
   title         String
-  slug          String  @unique
-  content       String
-  excerpt       String
-  status        String
+  slug          String   @unique
+  content       String   @db.Text
+  excerpt       String?
+  status        String   @default("DRAFT")
   featuredImage String?
-  views         Int     @default(0)
-  isFeatured    Boolean @default(false)
+  views         Int      @default(0)
+  isFeatured    Boolean  @default(false)
 
-  authorId String
-  author   User   @relation(fields: [authorId], references: [id])
+  // ✅ BARU: Discriminator untuk membedakan Artikel dan Berita
+  type          String   @default("ARTICLE") // "ARTICLE" | "NEWS"
 
-  categoryId String
-  category   Category @relation(fields: [categoryId], references: [id])
+  authorId      String
+  author        User     @relation(fields: [authorId], references: [id])
 
-  publishedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  categoryId    String
+  category      Category @relation(fields: [categoryId], references: [id])
 
-  comments Comment[]
-  likes    Like[]
-  reports  Report[]
+  publishedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  tags ArticleTag[]
-  seo  SeoMeta?
+  // ============ ✅ BARU: NEWS-SPECIFIC FIELDS ============
+  newsSource    String?   // Sumber berita (detik, kompas, dll)
+  newsLocation  String?   // Lokasi kejadian
+  newsDate      DateTime? // Waktu kejadian (bisa berbeda dari createdAt)
+  isBreaking    Boolean   @default(false)
+  isVerified    Boolean   @default(false)
+
+  // ============ RELATIONS (TETAP) ============
+  comments      Comment[]
+  likes         Like[]
+  reports       Report[]
+  tags          ArticleTag[]
+  seo           SeoMeta?
 }
 
 model Category {
