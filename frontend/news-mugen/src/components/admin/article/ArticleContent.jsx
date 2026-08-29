@@ -1,22 +1,55 @@
 // frontend/news-mugen/src/components/article/ArticleContent.jsx
 "use client";
 
+import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 
+// ✅ Import dynamic untuk markdown-it
 const MarkdownIt = dynamic(
   () => import('markdown-it'),
   { ssr: false }
 );
 
 export function ArticleContent({ content }) {
-  const md = new MarkdownIt({
-    html: true,
-    linkify: true,
-    typographer: true,
-    breaks: true,
-  });
+  const [renderedHtml, setRenderedHtml] = useState('');
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  const renderedHtml = md.render(content || '');
+  useEffect(() => {
+    // ✅ Inisialisasi markdown-it di client-side
+    const initMarkdown = async () => {
+      try {
+        const mdModule = await import('markdown-it');
+        const md = mdModule.default({
+          html: true,
+          linkify: true,
+          typographer: true,
+          breaks: true,
+        });
+        
+        const html = md.render(content || '');
+        setRenderedHtml(html);
+        setIsLoaded(true);
+      } catch (error) {
+        console.error('Error loading markdown-it:', error);
+        // ✅ Fallback: tampilkan plain text
+        setRenderedHtml(`<p>${content || ''}</p>`);
+        setIsLoaded(true);
+      }
+    };
+
+    initMarkdown();
+  }, [content]);
+
+  if (!isLoaded) {
+    // ✅ Loading state
+    return (
+      <div className="prose prose-sm max-w-none animate-pulse">
+        <div className="h-4 bg-muted rounded w-3/4 mb-2" />
+        <div className="h-4 bg-muted rounded w-1/2" />
+        <div className="h-4 bg-muted rounded w-2/3" />
+      </div>
+    );
+  }
 
   return (
     <div

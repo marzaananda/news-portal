@@ -1,154 +1,165 @@
 // frontend/news-mugen/src/app/public/article/[slug]/page.js
 "use client";
 
-import { useState, useEffect, use } from "react";
-import { notFound } from "next/navigation";
-import Link from "next/link";
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { useState, useEffect } from "react";
+import { use } from "react";
+import { notFound, useRouter } from "next/navigation";
+import Link from "next/link"; // ✅ TAMBAHKAN INI
+import { ArticleContent } from "@/components/admin/article/ArticleContent";
+import { Badge } from "@/components/ui/badge";
+import { Globe, MapPin, Clock, Zap, CheckCircle } from "lucide-react";
 
 export default function PublicArticleDetail({ params }) {
+  const router = useRouter();
   const resolvedParams = use(params);
   const { slug } = resolvedParams;
   
-  const [article, setArticle] = useState(null);
+  const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
 
   useEffect(() => {
-    const fetchArticle = async () => {
+    const fetchContent = async () => {
       try {
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/articles/slug/${slug}`
         );
         
         if (!res.ok) {
-          if (res.status === 404) {
-            setError(true);
-            return;
-          }
-          throw new Error("Failed to fetch article");
+          if (res.status === 404) return notFound();
+          throw new Error("Failed to fetch content");
         }
         
         const data = await res.json();
-        setArticle(data.data);
+        const article = data.data;
+        
+        setContent(article);
+        
+        // ✅ Jika konten adalah NEWS dan user mengakses /article, 
+        // redirect ke /news/[slug]
+        if (article.type === "NEWS") {
+          router.replace(`/public/news/${slug}`);
+          return;
+        }
       } catch (error) {
-        console.error("Error fetching article:", error);
-        setError(true);
+        console.error(error);
+        notFound();
       } finally {
         setLoading(false);
       }
     };
-
-    if (slug) {
-      fetchArticle();
-    }
-  }, [slug]);
+    
+    fetchContent();
+  }, [slug, router]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex justify-center items-center">
-        <div className="animate-pulse text-muted-foreground">Loading article...</div>
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-muted rounded w-3/4" />
+          <div className="h-4 bg-muted rounded w-1/2" />
+          <div className="h-64 bg-muted rounded" />
+        </div>
       </div>
     );
   }
 
-  if (error || !article) {
-    return notFound();
-  }
+  if (!content) return notFound();
+
+  const isNews = content.type === "NEWS";
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
+      {/* Back Link */}
       <Link 
         href="/public/article" 
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition mb-6"
       >
-        ← Kembali ke artikel
+        ← Kembali ke Artikel
       </Link>
 
-      <h1 className="text-3xl md:text-4xl font-bold mb-4">{article.title}</h1>
+      {/* Type Badge */}
+      <Badge variant={isNews ? "destructive" : "default"} className="mb-4">
+        {isNews ? "📰 Berita" : "📄 Artikel"}
+      </Badge>
+
+      <h1 className="text-3xl md:text-4xl font-bold mb-4">{content.title}</h1>
       
+      {/* Meta Info */}
       <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6 pb-4 border-b">
-        <span>👤 {article.author?.name || 'Unknown'}</span>
-        <span>📅 {new Date(article.createdAt).toLocaleDateString('id-ID', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric'
+        <span>👤 {content.author?.name || "Unknown"}</span>
+        <span>📅 {new Date(content.createdAt).toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "long",
+          year: "numeric"
         })}</span>
-        <span>👁️ {article.views || 0} views</span>
-        {article.category && (
+        <span>👁️ {content.views || 0} views</span>
+        {content.category && (
           <Link 
-            href={`/public/category/${article.category.slug}`}
+            href={`/public/category/${content.category.slug}`}
             className="text-primary hover:underline"
           >
-            📁 {article.category.name}
+            📁 {content.category.name}
           </Link>
         )}
       </div>
 
-      {article.featuredImage && (
+      {/* News Additional Info */}
+      {isNews && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/30 rounded-lg mb-6">
+          {content.newsSource && (
+            <div className="flex items-center gap-2 text-sm">
+              <Globe className="h-4 w-4 text-muted-foreground" />
+              <span>{content.newsSource}</span>
+            </div>
+          )}
+          {content.newsLocation && (
+            <div className="flex items-center gap-2 text-sm">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              <span>{content.newsLocation}</span>
+            </div>
+          )}
+          {content.newsDate && (
+            <div className="flex items-center gap-2 text-sm">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <span>{new Date(content.newsDate).toLocaleDateString("id-ID")}</span>
+            </div>
+          )}
+          {content.isBreaking && (
+            <Badge className="bg-red-600 animate-pulse flex items-center gap-1">
+              <Zap className="h-3 w-3" />
+              BREAKING
+            </Badge>
+          )}
+          {content.isVerified && (
+            <Badge variant="secondary" className="bg-green-100 text-green-700">
+              <CheckCircle className="h-3 w-3 mr-1" />
+              Terverifikasi
+            </Badge>
+          )}
+        </div>
+      )}
+
+      {/* Featured Image */}
+      {content.featuredImage && (
         <div className="mb-6 rounded-lg overflow-hidden">
           <img
-            src={article.featuredImage}
-            alt={article.title}
+            src={content.featuredImage}
+            alt={content.title}
             className="w-full max-h-[500px] object-cover"
-            onError={(e) => (e.target.style.display = 'none')}
+            onError={(e) => (e.target.style.display = "none")}
           />
         </div>
       )}
 
-      {/* ✅ Content dengan ReactMarkdown */}
-      <div className="prose prose-sm sm:prose-base lg:prose-lg max-w-none
-                        prose-headings:font-bold
-                        prose-a:text-primary prose-a:no-underline hover:prose-a:underline
-                        prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:rounded
-                        prose-pre:bg-muted prose-pre:p-4 prose-pre:rounded-lg">
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          rehypePlugins={[rehypeRaw]}
-          components={{
-            code({ node, inline, className, children, ...props }) {
-              const match = /language-(\w+)/.exec(className || '');
-              return !inline && match ? (
-                <SyntaxHighlighter
-                  style={vscDarkPlus}
-                  language={match[1]}
-                  PreTag="div"
-                  {...props}
-                >
-                  {String(children).replace(/\n$/, '')}
-                </SyntaxHighlighter>
-              ) : (
-                <code className={className} {...props}>
-                  {children}
-                </code>
-              );
-            },
-            img: ({ node, ...props }) => (
-              <img 
-                {...props} 
-                className="rounded-lg shadow-md max-h-[500px] w-auto object-contain"
-                loading="lazy"
-              />
-            ),
-            a: ({ node, ...props }) => (
-              <a {...props} target="_blank" rel="noopener noreferrer" />
-            ),
-          }}
-        >
-          {article.content}
-        </ReactMarkdown>
-      </div>
+      {/* Content */}
+      <ArticleContent content={content.content} />
 
       {/* Tags */}
-      {article.tags && article.tags.length > 0 && (
+      {content.tags && content.tags.length > 0 && (
         <div className="mt-8 pt-4 border-t">
           <h3 className="font-semibold mb-3">Tags:</h3>
           <div className="flex flex-wrap gap-2">
-            {article.tags.map((tag) => (
+            {content.tags.map((tag) => (
               <Link
                 key={tag.id}
                 href={`/public/tag/${tag.slug}`}

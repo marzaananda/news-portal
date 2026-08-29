@@ -40,8 +40,8 @@ export function AppSidebar({ onLogout }) {
       icon: LayoutDashboard,
     },
     {
-      title: "Articles",
-      url: "/admin/articles",
+      title: "Content",
+      url: "/admin/content",
       icon: Newspaper,
     },
     {
