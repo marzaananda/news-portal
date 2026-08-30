@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { ContentDetail } from "@/components/content/ContentDetail";
+import { ContentDetail } from "@/components/admin/content/ContentDetail";
 import { Loader2 } from "lucide-react";
 
 export default function AdminContentDetail({ params }) {

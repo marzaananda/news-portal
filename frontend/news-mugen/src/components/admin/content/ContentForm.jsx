@@ -1,4 +1,4 @@
-// frontend/news-mugen/src/components/admin/contents/ContentForm.jsx
+// frontend/news-mugen/src/components/admin/content/ContentForm.jsx
 "use client";
 
 import { useState } from "react";
@@ -31,7 +31,8 @@ const CONTENT_TYPES = {
   NEWS: { label: "Berita", icon: "📰", description: "Berita faktual, aktual" },
 };
 
-export function ContentForm({
+// ✅ PASTIKAN ADA EXPORT DEFAULT
+export default function ContentForm({
   initialData,
   categories = [],
   tags = [],

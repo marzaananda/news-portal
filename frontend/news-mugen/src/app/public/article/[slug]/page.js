@@ -4,7 +4,8 @@
 import { useState, useEffect } from "react";
 import { use } from "react";
 import { notFound, useRouter } from "next/navigation";
-import Link from "next/link"; // ✅ TAMBAHKAN INI
+import Link from "next/link";
+// ✅ PERBAIKI IMPORT - Gunakan ArticleContent dari folder article, bukan admin
 import { ArticleContent } from "@/components/admin/article/ArticleContent";
 import { Badge } from "@/components/ui/badge";
 import { Globe, MapPin, Clock, Zap, CheckCircle } from "lucide-react";
@@ -34,8 +35,7 @@ export default function PublicArticleDetail({ params }) {
         
         setContent(article);
         
-        // ✅ Jika konten adalah NEWS dan user mengakses /article, 
-        // redirect ke /news/[slug]
+        // ✅ Jika konten adalah NEWS, redirect ke /public/news/[slug]
         if (article.type === "NEWS") {
           router.replace(`/public/news/${slug}`);
           return;
@@ -65,8 +65,6 @@ export default function PublicArticleDetail({ params }) {
 
   if (!content) return notFound();
 
-  const isNews = content.type === "NEWS";
-
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
       {/* Back Link */}
@@ -77,9 +75,8 @@ export default function PublicArticleDetail({ params }) {
         ← Kembali ke Artikel
       </Link>
 
-      {/* Type Badge */}
-      <Badge variant={isNews ? "destructive" : "default"} className="mb-4">
-        {isNews ? "📰 Berita" : "📄 Artikel"}
+      <Badge className="mb-4 bg-blue-100 text-blue-700">
+        📄 Artikel
       </Badge>
 
       <h1 className="text-3xl md:text-4xl font-bold mb-4">{content.title}</h1>
@@ -102,42 +99,6 @@ export default function PublicArticleDetail({ params }) {
           </Link>
         )}
       </div>
-
-      {/* News Additional Info */}
-      {isNews && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted/30 rounded-lg mb-6">
-          {content.newsSource && (
-            <div className="flex items-center gap-2 text-sm">
-              <Globe className="h-4 w-4 text-muted-foreground" />
-              <span>{content.newsSource}</span>
-            </div>
-          )}
-          {content.newsLocation && (
-            <div className="flex items-center gap-2 text-sm">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
-              <span>{content.newsLocation}</span>
-            </div>
-          )}
-          {content.newsDate && (
-            <div className="flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              <span>{new Date(content.newsDate).toLocaleDateString("id-ID")}</span>
-            </div>
-          )}
-          {content.isBreaking && (
-            <Badge className="bg-red-600 animate-pulse flex items-center gap-1">
-              <Zap className="h-3 w-3" />
-              BREAKING
-            </Badge>
-          )}
-          {content.isVerified && (
-            <Badge variant="secondary" className="bg-green-100 text-green-700">
-              <CheckCircle className="h-3 w-3 mr-1" />
-              Terverifikasi
-            </Badge>
-          )}
-        </div>
-      )}
 
       {/* Featured Image */}
       {content.featuredImage && (

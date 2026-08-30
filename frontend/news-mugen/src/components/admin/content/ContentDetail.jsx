@@ -1,6 +1,7 @@
 // frontend/news-mugen/src/components/admin/contents/ContentDetail.jsx
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { 
   Calendar, 
@@ -19,7 +20,8 @@ import {
   AlertCircle,
   Globe,
   MapPin,
-  Zap
+  Zap,
+  Loader2
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,7 +37,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
+// ✅ PERBAIKI IMPORT - Gunakan path yang benar
 import { ArticleContent } from "@/components/admin/article/ArticleContent";
 
 const statusConfig = {
@@ -73,8 +86,11 @@ export function ContentDetail({
   onPublish,
   onArchive,
   onDelete,
-  backLink = "/admin/contents",
+  backLink = "/admin/content",
+  isDeleting = false,
 }) {
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  
   const status = statusConfig[content.status] || statusConfig.DRAFT;
   const StatusIcon = status.icon;
   const type = typeConfig[content.type] || typeConfig.ARTICLE;
@@ -89,6 +105,15 @@ export function ContentDetail({
       hour: "2-digit",
       minute: "2-digit",
     });
+  };
+
+  const handleDeleteClick = () => {
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    onDelete?.();
+    setDeleteDialogOpen(false);
   };
 
   return (
@@ -140,7 +165,7 @@ export function ContentDetail({
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Link href={`/admin/contents/${contentId}/edit`}>
+                <Link href={`/admin/content/${contentId}/edit`}>
                   <Button variant="outline" size="sm" className="gap-1">
                     <Pencil className="w-4 h-4" />
                     <span className="hidden sm:inline">Edit</span>
@@ -187,11 +212,12 @@ export function ContentDetail({
             </TooltipProvider>
           )}
 
+          {/* Delete Button */}
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  onClick={onDelete}
+                  onClick={handleDeleteClick}
                   size="sm"
                   variant="destructive"
                   className="gap-1"
@@ -325,9 +351,50 @@ export function ContentDetail({
           <Separator />
         </CardHeader>
         <CardContent>
+          {/* ✅ Gunakan ArticleContent dengan path yang benar */}
           <ArticleContent content={content.content} />
         </CardContent>
       </Card>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600">
+              <Trash2 className="h-5 w-5" />
+              Hapus Konten?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Apakah Anda yakin ingin menghapus <strong>"{content?.title}"</strong>?
+              <br />
+              <span className="text-red-500 text-sm">
+                Tindakan ini tidak dapat dibatalkan!
+              </span>
+              <br />
+              <span className="text-sm text-muted-foreground">
+                {content?.type === "NEWS" ? "📰 Berita" : "📄 Artikel"} ini akan dihapus permanen.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteConfirm}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Menghapus...
+                </>
+              ) : (
+                "Hapus"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

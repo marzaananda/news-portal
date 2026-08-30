@@ -5,8 +5,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { ContentForm } from "@/components/content/ContentForm";
-
+import ContentForm from "@/components/admin/content/ContentForm";
 export default function EditArticlePage({ params }) {
   const router = useRouter();
   const { token, user } = useAuth(); // ✅ Ambil user juga untuk debug

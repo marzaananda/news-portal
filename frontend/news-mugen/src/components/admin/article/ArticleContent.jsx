@@ -3,8 +3,9 @@
 
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import DOMPurify from 'dompurify';
 
-// ✅ Import dynamic untuk markdown-it
+// ✅ Dynamic import untuk markdown-it
 const MarkdownIt = dynamic(
   () => import('markdown-it'),
   { ssr: false }
@@ -26,13 +27,53 @@ export function ArticleContent({ content }) {
           breaks: true,
         });
         
+        // ✅ 1. Render markdown ke HTML
         const html = md.render(content || '');
-        setRenderedHtml(html);
+        
+        // ✅ 2. SANITASI: Bersihkan HTML dari XSS
+        const sanitizedHtml = DOMPurify.sanitize(html, {
+          ALLOWED_TAGS: [
+            // Text formatting
+            'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'strike', 's', 'del',
+            // Headings
+            'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+            // Lists
+            'ul', 'ol', 'li', 'dl', 'dt', 'dd',
+            // Quotes & code
+            'blockquote', 'pre', 'code', 'hr',
+            // Links & images
+            'a', 'img', 'figure', 'figcaption',
+            // Tables
+            'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption',
+            // Other
+            'span', 'div', 'section', 'article', 'aside',
+            // Markdown extras
+            'sup', 'sub', 'small', 'mark', 'abbr'
+          ],
+          ALLOWED_ATTR: [
+            // Links
+            'href', 'target', 'rel',
+            // Images
+            'src', 'alt', 'title', 'width', 'height',
+            // General
+            'class', 'id', 'style', 'align',
+            // Tables
+            'colspan', 'rowspan', 'scope'
+          ],
+          ALLOW_DATA_ATTR: false, // ❌ Blokir data-* attributes
+          FORCE_BODY: true,
+          USE_PROFILES: { html: true },
+          // ✅ Tambahkan ini untuk mengizinkan link valid
+          ADD_URI_SAFE_ATTR: ['href', 'src'],
+        });
+
+        setRenderedHtml(sanitizedHtml);
         setIsLoaded(true);
       } catch (error) {
         console.error('Error loading markdown-it:', error);
-        // ✅ Fallback: tampilkan plain text
-        setRenderedHtml(`<p>${content || ''}</p>`);
+        // ✅ Fallback: tampilkan plain text yang sudah disanitasi
+        const safeContent = DOMPurify.sanitize(content || '');
+        setRenderedHtml(`<p>${safeContent}</p>`);
         setIsLoaded(true);
       }
     };
