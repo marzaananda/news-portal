@@ -1,27 +1,25 @@
-// src/main.ts - versi paling sederhana
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { AppModule } from './app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
-  // CORS - Izinkan semua origin (HANYA UNTUK TESTING)
+
   app.enableCors({
-    origin: true,
+    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
   });
-  
-  app.useGlobalPipes(new ValidationPipe({
-    whitelist: true,
-    transform: true,
-  }));
-  
-  app.setGlobalPrefix('api');
-  
-  await app.listen(process.env.PORT || 3001,'0.0.0.0');
-  console.log('🚀 Server running with CORS enabled for all origins');
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true, // buang field liar yang tidak ada di DTO
+      forbidNonWhitelisted: true, // tolak request jika ada field tak dikenal
+      transform: true, // otomatis konversi tipe (misal query string ke number)
+    }),
+  );
+
+  const port = process.env.PORT || 3001;
+  await app.listen(port);
+  console.log(`Backend running on port ${port}`);
 }
 bootstrap();

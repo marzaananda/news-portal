@@ -12,7 +12,6 @@ import { CommentsModule } from './modules/comments/comments.module';
 import { LikesModule } from './modules/likes/likes.module';
 import { SeoModule } from './modules/seo/seo.module';
 import { UploadModule } from './modules/upload/upload.module';
-import { TestRoleModule } from './modules/test-role/test-role.module';
 import { AppController } from './app.controller';
 import { PrismaClientExceptionFilter } from './common/filters/prisma-client-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt.guard';
@@ -36,7 +35,6 @@ import { NotificationsModule } from './modules/notification/notifications.module
     SeoModule,
     UploadModule,
     ReportModule,
-    TestRoleModule,
     PolicyModule,
     NotificationsModule,
   ],
