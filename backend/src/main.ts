@@ -9,7 +9,7 @@ async function bootstrap() {
     origin: process.env.FRONTEND_URL || 'http://localhost:3000',
     credentials: true,
   });
-
+  app.setGlobalPrefix('api'); // ✅ TAMBAHKAN INI
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true, // buang field liar yang tidak ada di DTO
