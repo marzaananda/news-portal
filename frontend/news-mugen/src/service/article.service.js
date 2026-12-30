@@ -1,100 +1,51 @@
-// frontend/news-mugen/src/service/article.service.js
-import { API_URL, handleResponse } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 
-// ============ SHARED FETCH HELPER ============
-async function authFetch(endpoint, options = {}) {
-  const { token, ...fetchOptions } = options;
-  const authToken = token || localStorage.getItem("token");
-
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...fetchOptions,
-    headers: {
-      "Content-Type": "application/json",
-      ...(authToken && { Authorization: `Bearer ${authToken}` }),
-      ...(fetchOptions.headers || {}),
-    },
+const toQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== "" && val !== "all") {
+      query.append(key, val);
+    }
   });
+  const str = query.toString();
+  return str ? `?${str}` : "";
+};
 
-  return handleResponse(response);
-}
+export const getArticles = (params) =>
+  apiClient.get(`/articles${toQuery(params)}`);
 
-// ============ ARTICLES ENDPOINTS ============
+export const getArticleById = (id) =>
+  apiClient.get(`/articles/${id}`);
 
-// GET /articles (Public)
-export async function getArticles(params = {}, token) {
-  const queryString = new URLSearchParams(params).toString();
-  return authFetch(`/articles${queryString ? `?${queryString}` : ""}`, { token });
-}
+export const getArticleBySlug = (slug) =>
+  apiClient.get(`/articles/slug/${slug}`);
 
-// GET /articles/:id (Public)
-export async function getArticleById(id, token) {
-  return authFetch(`/articles/${id}`, { token });
-}
+export const getTrendingArticles = (limit = 10) =>
+  apiClient.get(`/articles/trending?limit=${limit}`);
 
-// GET /articles/slug/:slug (Public)
-export async function getArticleBySlug(slug, token) {
-  return authFetch(`/articles/slug/${slug}`, { token });
-}
+export const createArticle = (payload) =>
+  apiClient.post("/articles", payload);
 
-// ✅ GET /articles/my/articles (EDITOR ONLY)
-export async function getMyArticles(params = {}, token) {
-  const queryString = new URLSearchParams(params).toString();
-  return authFetch(`/articles/my/articles${queryString ? `?${queryString}` : ""}`, { token });
-}
+export const updateArticle = (id, payload) =>
+  apiClient.patch(`/articles/${id}`, payload);
 
-// ✅ GET /articles/admin/all (ADMIN/EDITOR)
-export async function getAdminAllArticles(params = {}, token) {
-  const queryString = new URLSearchParams(params).toString();
-  return authFetch(`/articles/admin/all${queryString ? `?${queryString}` : ""}`, { token });
-}
+export const publishArticle = (id) =>
+  apiClient.patch(`/articles/${id}/publish`);
 
-// POST /articles (ADMIN/EDITOR)
-export async function createArticle(articleData, token) {
-  return authFetch("/articles", {
-    method: "POST",
-    body: JSON.stringify(articleData),
-    token,
-  });
-}
+export const archiveArticle = (id) =>
+  apiClient.patch(`/articles/${id}`, { status: "ARCHIVED" });
 
-// PUT /articles/:id (ADMIN/EDITOR)
-export async function updateArticle(id, articleData, token) {
-  return authFetch(`/articles/${id}`, {
-    method: "PUT",
-    body: JSON.stringify(articleData),
-    token,
-  });
-}
+export const deleteArticle = (id) =>
+  apiClient.delete(`/articles/${id}`);
 
-// PATCH /articles/:id/publish (ADMIN/EDITOR)
-export async function publishArticle(id, token) {
-  return authFetch(`/articles/${id}/publish`, {
-    method: "PATCH",
-    token,
-  });
-}
-
-// PATCH /articles/:id/archive (ADMIN/EDITOR)
-export async function archiveArticle(id, token) {
-  return authFetch(`/articles/${id}/archive`, {
-    method: "PATCH",
-    token,
-  });
-}
-
-// DELETE /articles/:id (ADMIN ONLY)
-export async function deleteArticle(id, token) {
-  return authFetch(`/articles/${id}`, {
-    method: "DELETE",
-    token,
-  });
-}
-
-// ============ USER/PROFILE ENDPOINTS ============
-export async function updateProfile(profileData, token) {
-  return authFetch("/users/profile", {
-    method: "PATCH",
-    body: JSON.stringify(profileData),
-    token,
-  });
-}
+export const articleService = {
+  getAll: getArticles,
+  getById: getArticleById,
+  getBySlug: getArticleBySlug,
+  getTrending: getTrendingArticles,
+  create: createArticle,
+  update: updateArticle,
+  publish: publishArticle,
+  archive: archiveArticle,
+  remove: deleteArticle,
+};

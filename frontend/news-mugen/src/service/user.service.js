@@ -1,21 +1,17 @@
-import { API_URL, handleResponse } from "@/lib/api-client";
+import { apiClient } from "@/lib/api-client";
 
-// ============ USER ENDPOINTS ============
-export async function getAllUsers(token) {
-  const response = await fetch(`${API_URL}/users`, {
-    headers: { 'Authorization': `Bearer ${token}` },
-  });
-  return handleResponse(response);
-}
-
-export async function updateUserRole(userId, role, token) {
-  const response = await fetch(`${API_URL}/users/${userId}/role`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
-    },
-    body: JSON.stringify({ role }),
-  });
-  return handleResponse(response);
-}
+export const userService = {
+  getAll: (params = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(
+        ([, v]) => v !== undefined && v !== null && v !== "" && v !== "all"
+      )
+    ).toString();
+    return apiClient.get(`/users${query ? `?${query}` : ""}`);
+  },
+  getById: (id) => apiClient.get(`/users/${id}`),
+  create: (payload) => apiClient.post("/users", payload),
+  update: (id, payload) => apiClient.patch(`/users/${id}`, payload),
+  updateRole: (id, role) => apiClient.put(`/users/${id}/role`, { role }),
+  remove: (id) => apiClient.delete(`/users/${id}`),
+};
