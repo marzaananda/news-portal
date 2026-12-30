@@ -1,27 +1,67 @@
-// frontend/news-mugen/src/lib/api-client.js
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL;
+const BASE_URL = API_URL;
+async function request(endpoint, options = {}) {
+  const isBrowser = typeof window !== "undefined";
+  const token = isBrowser ? localStorage.getItem("token") : null;
+  const isFormData = options.body instanceof FormData;
 
-export async function handleResponse(response) {
-  // Handle response
-  if (!response.ok) {
-    let errorMessage = 'Something went wrong';
-    
-    try {
-      const errorData = await response.json();
-      errorMessage = errorData.message || errorData.error || errorMessage;
-    } catch (e) {
-      // If response is not JSON
-      errorMessage = response.statusText || errorMessage;
+  const headers = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const res = await fetch(`${BASE_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  // Handle token expired / tidak valid secara terpusat
+  if (res.status === 401 && isBrowser) {
+    const isAuthRoute =
+      window.location.pathname.startsWith("/login") ||
+      window.location.pathname.startsWith("/register");
+
+    if (!isAuthRoute) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+      return;
     }
-    
-    throw new Error(errorMessage);
   }
-  
-  // If status 204 (No Content)
-  if (response.status === 204) {
-    return { success: true };
+
+  const json = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    const message = Array.isArray(json.message)
+      ? json.message.join(", ")
+      : json.message || `Request failed (${res.status})`;
+    throw new Error(message);
   }
-  
-  const data = await response.json();
-  return data;
+
+  return json;
 }
+
+export const apiClient = {
+  get: (endpoint, options) => request(endpoint, { ...options, method: "GET" }),
+  post: (endpoint, body, options) =>
+    request(endpoint, {
+      ...options,
+      method: "POST",
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  put: (endpoint, body, options) =>
+    request(endpoint, {
+      ...options,
+      method: "PUT",
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  patch: (endpoint, body, options) =>
+    request(endpoint, {
+      ...options,
+      method: "PATCH",
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    }),
+  delete: (endpoint, options) =>
+    request(endpoint, { ...options, method: "DELETE" }),
+};
