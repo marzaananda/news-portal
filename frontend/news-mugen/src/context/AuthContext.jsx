@@ -2,8 +2,9 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect } from "react";
+import { profileService } from "@/service/profile.service";
 
-const AuthContext = createContext();
+const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -11,103 +12,72 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadAuth = () => {
-      const storedToken = localStorage.getItem("token");
-      const storedUser = localStorage.getItem("user");
+    const storedToken = localStorage.getItem("token");
+    const storedUser = localStorage.getItem("user");
 
-      console.log("AuthContext load:", {
-        hasToken: !!storedToken,
-        hasUser: !!storedUser
-      });
-
-      if (storedToken && storedUser) {
-        try {
-          const parsedUser = JSON.parse(storedUser);
-          setUser(parsedUser);
-          setToken(storedToken);
-          console.log("Auth loaded - User role:", parsedUser.role);
-        } catch (e) {
-          console.error("Failed to parse user:", e);
-          localStorage.removeItem("token");
-          localStorage.removeItem("user");
-        }
-      } else {
-        console.log("No auth data found");
+    if (
+      storedToken &&
+      storedToken !== "undefined" &&
+      storedUser &&
+      storedUser !== "undefined"
+    ) {
+      try {
+        setUser(JSON.parse(storedUser));
+        setToken(storedToken);
+      } catch (e) {
+        console.error("Failed to parse stored user:", e);
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
       }
-      setLoading(false);
-    };
+    }
 
-    loadAuth();
+    setLoading(false);
   }, []);
 
-  const login = (
-    userData,
-    authToken
-  ) => {
-    console.log(
-      "Saving token:",
-      authToken
-    );
+  const login = (userData, authToken) => {
+    if (!userData || !authToken) {
+      console.error("Invalid login payload:", { userData, hasToken: !!authToken });
+      return;
+    }
 
     setUser(userData);
     setToken(authToken);
-
-    localStorage.setItem(
-      "token",
-      authToken
-    );
-
-    localStorage.setItem(
-      "user",
-      JSON.stringify(userData)
-    );
-
-    console.log(
-      "After save:",
-      localStorage.getItem("token")
-    );
+    localStorage.setItem("token", authToken);
+    localStorage.setItem("user", JSON.stringify(userData));
   };
 
   const logout = async () => {
-    const currentToken =
-      token || localStorage.getItem("token");
+    const currentToken = token || localStorage.getItem("token");
 
-    if (currentToken) {
+    if (currentToken && currentToken !== "undefined") {
       try {
-        await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/users/online-status`,
-          {
-            method: "PATCH",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${currentToken}`,
-            },
-            body: JSON.stringify({
-              isOnline: false,
-            }),
-          }
-        );
+        await profileService.updateOnlineStatus(false);
       } catch (error) {
-        console.error(error);
+        // Tetap lanjutkan logout meskipun update status gagal
+        console.error("Failed to update online status:", error);
       }
     }
 
     setUser(null);
     setToken(null);
-
     localStorage.removeItem("token");
     localStorage.removeItem("user");
 
     window.location.replace("/login");
   };
+
   const updateUser = (updatedData) => {
-    const newUser = { ...user, ...updatedData };
-    setUser(newUser);
-    localStorage.setItem("user", JSON.stringify(newUser));
+    setUser((prev) => {
+      const newUser = { ...prev, ...updatedData };
+      localStorage.setItem("user", JSON.stringify(newUser));
+      return newUser;
+    });
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, loading, login, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
