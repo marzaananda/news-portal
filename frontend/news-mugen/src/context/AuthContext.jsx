@@ -1,82 +1,88 @@
 // frontend/news-mugen/src/context/AuthContext.jsx
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
-import { profileService } from "@/service/profile.service";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { authService } from "@/service/auth.service";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
+  const checkSession = useCallback(async () => {
+    try {
+      const res = await authService.getSession({
+        skipRefresh: true,
+        skipAuthRedirect: true,
+      });
 
-    if (
-      storedToken &&
-      storedToken !== "undefined" &&
-      storedUser &&
-      storedUser !== "undefined"
-    ) {
-      try {
-        setUser(JSON.parse(storedUser));
-        setToken(storedToken);
-      } catch (e) {
-        console.error("Failed to parse stored user:", e);
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
+      if (res?.data?.authenticated) {
+        setUser(res.data.user);
+        return;
       }
-    }
 
-    setLoading(false);
+      if (res?.data?.needsRefresh) {
+        await authService.refreshToken();
+        const refreshed = await authService.getSession({
+          skipRefresh: true,
+          skipAuthRedirect: true,
+        });
+        setUser(refreshed?.data?.authenticated ? refreshed.data.user : null);
+        return;
+      }
+
+      setUser(null);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const login = (userData, authToken) => {
-    if (!userData || !authToken) {
-      console.error("Invalid login payload:", { userData, hasToken: !!authToken });
+  useEffect(() => {
+    // Hapus sisa token lama dari era localStorage
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    checkSession();
+  }, [checkSession]);
+
+  const login = (userData) => {
+    if (!userData) {
+      console.error("Invalid login payload:", userData);
       return;
     }
-
     setUser(userData);
-    setToken(authToken);
-    localStorage.setItem("token", authToken);
-    localStorage.setItem("user", JSON.stringify(userData));
   };
 
   const logout = async () => {
-    const currentToken = token || localStorage.getItem("token");
-
-    if (currentToken && currentToken !== "undefined") {
-      try {
-        await profileService.updateOnlineStatus(false);
-      } catch (error) {
-        // Tetap lanjutkan logout meskipun update status gagal
-        console.error("Failed to update online status:", error);
-      }
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error("Failed to logout on server:", error);
+    } finally {
+      setUser(null);
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.replace("/login");
     }
-
-    setUser(null);
-    setToken(null);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
-    window.location.replace("/login");
   };
 
   const updateUser = (updatedData) => {
-    setUser((prev) => {
-      const newUser = { ...prev, ...updatedData };
-      localStorage.setItem("user", JSON.stringify(newUser));
-      return newUser;
-    });
+    setUser((prev) => (prev ? { ...prev, ...updatedData } : updatedData));
   };
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, logout, updateUser }}
+      value={{
+        user,
+        isAuthenticated: Boolean(user),
+        loading,
+        login,
+        logout,
+        updateUser,
+        refreshSession: checkSession,
+      }}
     >
       {children}
     </AuthContext.Provider>

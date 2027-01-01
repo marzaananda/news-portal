@@ -1,96 +1,71 @@
 // frontend/news-mugen/src/app/user/layout.js
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { UserSidebar } from "@/components/user/UserSidebar";
-import { UserHeader } from "@/components/user/UserHeader";
-import { NotificationModal } from "@/components/notifications/NotificationModal"; // ✅ Import
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+
+const NAV_ITEMS = [
+  { href: "/user/dashboard", label: "Dashboard" },
+  { href: "/user/profile", label: "Profil" },
+  { href: "/article", label: "Baca Artikel" },
+];
 
 export default function UserLayout({ children }) {
   const router = useRouter();
-  const { user, token, loading } = useAuth();
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const pathname = usePathname();
+  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading) {
-      if (!token || !user) {
-        router.replace("/login");
-        return;
-      }
-
-      // ✅ Semua role bisa akses user page (USER, EDITOR, ADMIN)
-      setIsAuthorized(true);
+    if (!loading && !user) {
+      router.replace("/login");
     }
-  }, [user, token, loading, router]);
+  }, [loading, user, router]);
 
-  if (loading) {
+  if (loading || !user) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-muted-foreground">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center text-sm text-muted-foreground">
+        Memuat...
       </div>
     );
   }
 
-  if (!isAuthorized) {
-    return null;
-  }
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Mobile Header */}
-      <div className="lg:hidden sticky top-0 z-50 border-b bg-background/95 backdrop-blur">
-        <div className="flex h-16 items-center px-4">
-          <Sheet open={isMobileOpen} onOpenChange={setIsMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-9 w-9">
-                <Menu className="h-5 w-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="p-0 w-[280px]">
-              <UserSidebar onClose={() => setIsMobileOpen(false)} />
-            </SheetContent>
-          </Sheet>
-          
-          <div className="flex-1 text-center font-semibold text-sm">
-            User Panel
+    <div className="min-h-screen bg-background">
+      <header className="border-b">
+        <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-6">
+            <Link href="/" className="font-bold text-sm">
+              News Mugen
+            </Link>
+            <nav className="flex items-center gap-4 text-sm">
+              {NAV_ITEMS.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={
+                      active
+                        ? "font-semibold text-foreground"
+                        : "text-muted-foreground hover:text-foreground transition-colors"
+                    }
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-          
-          {/* ✅ Notification untuk User */}
-          <NotificationModal role="user" />
+          <Badge variant="outline" className="text-[11px]">
+            {user.role || "USER"}
+          </Badge>
         </div>
-      </div>
+      </header>
 
-      {/* Desktop Layout */}
-      <div className="hidden lg:flex">
-        <div className="w-64 flex-shrink-0 border-r bg-background min-h-screen">
-          <UserSidebar />
-        </div>
-        <main className="flex-1 min-h-screen">
-          {/* ✅ Header dengan Notification untuk User */}
-          <div className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="flex h-16 items-center justify-end px-4 md:px-6 gap-4">
-              <NotificationModal role="user" />
-              {/* Tambahkan UserHeader atau avatar di sini */}
-            </div>
-          </div>
-          <div className="p-4 md:p-6 max-w-7xl mx-auto">
-            {children}
-          </div>
-        </main>
-      </div>
-
-      {/* Mobile Content */}
-      <div className="lg:hidden">
-        <main className="p-4">
-          {children}
-        </main>
-      </div>
+      <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
     </div>
   );
 }

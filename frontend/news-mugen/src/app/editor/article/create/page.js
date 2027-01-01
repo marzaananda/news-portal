@@ -3,13 +3,13 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
 import { createArticle } from "@/service/article.service";
+import { categoryService } from "@/service/category.service";
+import { getTags } from "@/service/tag.service";
 import { EditorArticleForm } from "@/components/editor/EditorArticleForm";
 
 export default function EditorCreateArticlePage() {
   const router = useRouter();
-  const { token } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [categories, setCategories] = useState([]);
@@ -24,8 +24,7 @@ export default function EditorCreateArticlePage() {
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`);
-      const data = await res.json();
+      const data = await categoryService.getAll();
       setCategories(data.data || []);
     } catch (error) {
       console.error("Failed to fetch categories:", error);
@@ -34,8 +33,7 @@ export default function EditorCreateArticlePage() {
 
   const fetchTags = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tags`);
-      const data = await res.json();
+      const data = await getTags();
       setTags(data.data || []);
     } catch (error) {
       console.error("Failed to fetch tags:", error);
@@ -47,14 +45,13 @@ export default function EditorCreateArticlePage() {
     setError("");
 
     try {
-      // ✅ Pastikan content tidak kosong
       if (!formData.content || formData.content.trim() === "") {
         setError("Content is required");
         setLoading(false);
         return;
       }
 
-      const result = await createArticle(formData, token);
+      const result = await createArticle(formData);
       router.push(`/editor/article/${result.data.id}`);
     } catch (error) {
       console.error("Create article error:", error);
@@ -63,7 +60,6 @@ export default function EditorCreateArticlePage() {
     }
   };
 
-  // ✅ Loading state
   if (!isMounted) {
     return (
       <div className="max-w-5xl mx-auto p-6">

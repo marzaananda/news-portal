@@ -2,8 +2,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { getArticles } from "@/service/article.service";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -83,7 +84,7 @@ function SectionHeader({ icon: Icon, title, href }) {
 
 function HeroCard({ article }) {
   return (
-    <Link href={`/public/article/${article.slug}`} className="group block">
+    <Link href={`/article/${article.slug}`} className="group block">
       <div className="relative h-72 rounded-xl overflow-hidden bg-muted">
         {article.featuredImage ? (
           <img
@@ -119,7 +120,7 @@ function HeroCard({ article }) {
 
 function SideCard({ article }) {
   return (
-    <Link href={`/public/article/${article.slug}`} className="group flex gap-3">
+    <Link href={`/article/${article.slug}`} className="group flex gap-3">
       <div className="relative h-20 w-28 flex-shrink-0 rounded-lg overflow-hidden bg-muted">
         {article.featuredImage ? (
           <img
@@ -153,7 +154,7 @@ function SideCard({ article }) {
 
 function GridCard({ article, rank }) {
   return (
-    <Link href={`/public/article/${article.slug}`} className="group block">
+    <Link href={`/article/${article.slug}`} className="group block">
       <div className="relative h-44 rounded-lg overflow-hidden bg-muted mb-3">
         {article.featuredImage ? (
           <img
@@ -194,37 +195,43 @@ function GridCard({ article, rank }) {
 // ============================================================
 
 export default function HomePage() {
-  const router = useRouter();
-  const [user, setUser] = useState(null);
+  const { user, loading: authLoading } = useAuth();
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    const saved = localStorage.getItem("user");
-    if (saved) {
-      try {
-        setUser(JSON.parse(saved));
-      } catch (_) {
-        // ignore
-      }
-    }
-    fetchArticles();
-  }, []);
+    let ignore = false;
 
-  const fetchArticles = async () => {
-    try {
-      const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/articles?status=PUBLISHED&limit=20`
-      );
-      if (!res.ok) throw new Error("Failed to fetch articles");
-      const json = await res.json();
-      setArticles(json.data || []);
-    } catch (_) {
-      setArticles([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const fetchArticles = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const json = await getArticles({
+          status: "PUBLISHED",
+          limit: 20,
+        });
+        if (!ignore) {
+          setArticles(json?.data || []);
+        }
+      } catch (err) {
+        console.error("Failed to fetch articles:", err);
+        if (!ignore) {
+          setError(err.message || "Gagal memuat artikel.");
+          setArticles([]);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchArticles();
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   // ===== DERIVE SECTIONS =====
   const hero = articles[0];
@@ -245,15 +252,23 @@ export default function HomePage() {
           </span>
           <Separator orientation="vertical" className="h-3 bg-background/40" />
           <p className="truncate opacity-80">
-            {articles[0]?.title ?? "Memuat berita terbaru..."}
+            {loading
+              ? "Memuat berita terbaru..."
+              : hero?.title ?? "Belum ada artikel terbaru."}
           </p>
         </div>
       </div>
 
       <main className="max-w-7xl mx-auto px-4 py-8 space-y-12">
+        {error && (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">
+            {error}
+          </div>
+        )}
+
         {/* ===== HERO + SIDE ===== */}
         <section>
-          <SectionHeader icon={Star} title="Pilihan Editor" href="/public/article" />
+          <SectionHeader icon={Star} title="Pilihan Editor" href="/article" />
           {loading ? (
             <HeroSkeleton />
           ) : hero ? (
@@ -267,26 +282,34 @@ export default function HomePage() {
                 ))}
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div className="rounded-xl border border-dashed py-12 text-center text-sm text-muted-foreground">
+              Belum ada artikel yang diterbitkan.
+            </div>
+          )}
         </section>
 
         <Separator />
 
         {/* ===== TERBARU ===== */}
         <section>
-          <SectionHeader icon={Clock} title="Terbaru" href="/public/article" />
+          <SectionHeader icon={Clock} title="Terbaru" href="/article" />
           {loading ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {Array.from({ length: 6 }).map((_, i) => (
                 <CardSkeleton key={i} />
               ))}
             </div>
-          ) : (
+          ) : latest.length > 0 ? (
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {latest.map((a) => (
                 <GridCard key={a.id} article={a} />
               ))}
             </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Belum ada artikel terbaru.
+            </p>
           )}
         </section>
 
@@ -296,26 +319,30 @@ export default function HomePage() {
         <div className="grid lg:grid-cols-2 gap-10">
           {/* Viral */}
           <section>
-            <SectionHeader icon={Flame} title="Viral" href="/public/article" />
+            <SectionHeader icon={Flame} title="Viral" href="/article" />
             {loading ? (
               <div className="grid grid-cols-2 gap-4">
                 {Array.from({ length: 4 }).map((_, i) => (
                   <CardSkeleton key={i} />
                 ))}
               </div>
-            ) : (
+            ) : viral.length > 0 ? (
               <div className="grid grid-cols-2 gap-4">
                 {viral.map((a, i) => (
                   <GridCard key={a.id} article={a} rank={i + 1} />
                 ))}
               </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Belum ada artikel viral.
+              </p>
             )}
           </section>
 
           {/* Featured */}
           {(loading || featured.length > 0) && (
             <section>
-              <SectionHeader icon={TrendingUp} title="Featured" href="/public/article" />
+              <SectionHeader icon={TrendingUp} title="Featured" href="/article" />
               {loading ? (
                 <div className="grid grid-cols-2 gap-4">
                   {Array.from({ length: 4 }).map((_, i) => (
@@ -334,18 +361,18 @@ export default function HomePage() {
         </div>
 
         {/* ===== CTA ===== */}
-        {!user && (
+        {!authLoading && !user && (
           <>
             <Separator />
             <section className="rounded-xl border bg-muted/40 p-8 text-center space-y-4">
-              <h2 className="text-2xl font-bold">Bergabung sebagai Penulis</h2>
+              <h2 className="text-2xl font-bold">Ikut Berdiskusi di Mugen</h2>
               <p className="text-muted-foreground text-sm max-w-md mx-auto">
-                Daftarkan diri, ajukan upgrade ke Editor, dan mulai bagikan
-                tulisanmu kepada ribuan pembaca.
+                Buat akun gratis untuk menyukai artikel dan ikut berdiskusi di
+                kolom komentar.
               </p>
               <div className="flex justify-center gap-3">
                 <Button asChild variant="outline">
-                  <Link href="/public/article">Baca Artikel</Link>
+                  <Link href="/article">Baca Artikel</Link>
                 </Button>
                 <Button asChild>
                   <Link href="/register">Daftar Sekarang</Link>
@@ -359,9 +386,9 @@ export default function HomePage() {
       {/* ===== FOOTER ===== */}
       <footer className="border-t mt-16">
         <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} News Portal. All rights reserved.</p>
+          <p>&copy; {new Date().getFullYear()} News Mugen. All rights reserved.</p>
           <div className="flex gap-4">
-            <Link href="/public/article" className="hover:text-foreground transition-colors">
+            <Link href="/article" className="hover:text-foreground transition-colors">
               Artikel
             </Link>
             <Link href="/settings/profile" className="hover:text-foreground transition-colors">

@@ -4,12 +4,14 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
+import { apiClient } from "@/lib/api-client";
+import { getArticleById } from "@/service/article.service";
+import { categoryService } from "@/service/category.service";
+import { getTags } from "@/service/tag.service";
 import { ArticleForm } from "@/components/admin/article/ArticleForm";
 
 export default function EditArticlePage({ params }) {
   const router = useRouter();
-  const { token } = useAuth();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
@@ -18,7 +20,6 @@ export default function EditArticlePage({ params }) {
   const [tags, setTags] = useState([]);
   const [initialData, setInitialData] = useState(null);
 
-  // Unwrap params untuk Next.js 15
   useEffect(() => {
     const unwrapParams = async () => {
       const resolvedParams = await params;
@@ -37,13 +38,7 @@ export default function EditArticlePage({ params }) {
 
   const fetchArticle = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
-      if (!res.ok) throw new Error("Article not found");
-      
-      const data = await res.json();
+      const data = await getArticleById(articleId);
       const article = data.data;
       setInitialData({
         title: article.title || "",
@@ -55,7 +50,7 @@ export default function EditArticlePage({ params }) {
         isFeatured: article.isFeatured || false,
       });
     } catch (error) {
-      setError(error.message);
+      setError(error.message || "Article not found");
     } finally {
       setFetching(false);
     }
@@ -63,8 +58,7 @@ export default function EditArticlePage({ params }) {
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`);
-      const data = await res.json();
+      const data = await categoryService.getAll();
       setCategories(data.data || []);
     } catch (error) {
       console.error("Failed to fetch categories:", error);
@@ -73,8 +67,7 @@ export default function EditArticlePage({ params }) {
 
   const fetchTags = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tags`);
-      const data = await res.json();
+      const data = await getTags();
       setTags(data.data || []);
     } catch (error) {
       console.error("Failed to fetch tags:", error);
@@ -86,23 +79,11 @@ export default function EditArticlePage({ params }) {
     setError("");
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles/${articleId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to update article");
-      }
-
+      // Tetap pakai PUT agar cocok dengan endpoint lama di articles.controller.ts
+      await apiClient.put(`/articles/${articleId}`, formData);
       router.push(`/admin/articles/${articleId}`);
     } catch (error) {
-      setError(error.message);
+      setError(error.message || "Failed to update article");
       setLoading(false);
     }
   };

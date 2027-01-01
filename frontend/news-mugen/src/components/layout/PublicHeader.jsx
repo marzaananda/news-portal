@@ -39,11 +39,11 @@ export function PublicHeader() {
     },
     {
       name: "Article",
-      href: "/public/article",
+      href: "/article",
     },
     {
       name: "News",
-      href: "/public/news",
+      href: "/news",
     },
     {
       name: "Contact",

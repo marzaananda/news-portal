@@ -1,9 +1,13 @@
 'use client';
 
+'use client';
+
 import { useState, useEffect } from 'react';
 import { API_URL } from '@/lib/api-client';
 
+
 export default function SystemStatusPage() {
+
   const [status, setStatus] = useState({
     backend: { loading: true, online: false, message: 'Checking...', latency: null },
     database: { loading: true, online: false, message: 'Checking...' },

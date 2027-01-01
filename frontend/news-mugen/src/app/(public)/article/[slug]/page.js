@@ -1,54 +1,67 @@
-// frontend/news-mugen/src/app/public/article/[slug]/page.js
+// frontend/news-mugen/src/app/(public)/article/[slug]/page.js
 "use client";
 
-import { useState, useEffect } from "react";
-import { use } from "react";
+import { useState, useEffect, use } from "react";
 import { notFound, useRouter } from "next/navigation";
 import Link from "next/link";
-// ✅ PERBAIKI IMPORT - Gunakan ArticleContent dari folder article, bukan admin
+import { apiClient } from "@/lib/api-client";
 import { ArticleContent } from "@/components/admin/article/ArticleContent";
 import { Badge } from "@/components/ui/badge";
-import { Globe, MapPin, Clock, Zap, CheckCircle } from "lucide-react";
 
 export default function PublicArticleDetail({ params }) {
   const router = useRouter();
   const resolvedParams = use(params);
   const { slug } = resolvedParams;
-  
+
   const [content, setContent] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isNotFound, setIsNotFound] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let ignore = false;
+
     const fetchContent = async () => {
+      setLoading(true);
+      setError("");
+      setIsNotFound(false);
+
       try {
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/articles/slug/${slug}`
+        const res = await apiClient.get(
+          `/articles/slug/${encodeURIComponent(slug)}`
         );
-        
-        if (!res.ok) {
-          if (res.status === 404) return notFound();
-          throw new Error("Failed to fetch content");
-        }
-        
-        const data = await res.json();
-        const article = data.data;
-        
-        setContent(article);
-        
-        // ✅ Jika konten adalah NEWS, redirect ke /public/news/[slug]
-        if (article.type === "NEWS") {
-          router.replace(`/public/news/${slug}`);
+        const article = res?.data;
+
+        if (!article) {
+          if (!ignore) setIsNotFound(true);
           return;
         }
-      } catch (error) {
-        console.error(error);
-        notFound();
+
+        if (article.type === "NEWS") {
+          router.replace(`/news/${slug}`);
+          return;
+        }
+
+        if (!ignore) {
+          setContent(article);
+        }
+      } catch (err) {
+        if (!ignore) {
+          if (err?.status === 404) {
+            setIsNotFound(true);
+          } else {
+            setError(err?.message || "Gagal memuat artikel.");
+          }
+        }
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     };
-    
+
     fetchContent();
+    return () => {
+      ignore = true;
+    };
   }, [slug, router]);
 
   if (loading) {
@@ -63,36 +76,47 @@ export default function PublicArticleDetail({ params }) {
     );
   }
 
+  if (isNotFound) return notFound();
+
+  if (error) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
   if (!content) return notFound();
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      {/* Back Link */}
-      <Link 
-        href="/public/article" 
+      <Link
+        href="/article"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition mb-6"
       >
         ← Kembali ke Artikel
       </Link>
 
-      <Badge className="mb-4 bg-blue-100 text-blue-700">
-        📄 Artikel
-      </Badge>
+      <Badge className="mb-4 bg-blue-100 text-blue-700">📄 Artikel</Badge>
 
       <h1 className="text-3xl md:text-4xl font-bold mb-4">{content.title}</h1>
-      
-      {/* Meta Info */}
+
       <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-6 pb-4 border-b">
         <span>👤 {content.author?.name || "Unknown"}</span>
-        <span>📅 {new Date(content.createdAt).toLocaleDateString("id-ID", {
-          day: "numeric",
-          month: "long",
-          year: "numeric"
-        })}</span>
+        <span>
+          📅{" "}
+          {new Date(content.createdAt).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })}
+        </span>
         <span>👁️ {content.views || 0} views</span>
         {content.category && (
-          <Link 
-            href={`/public/category/${content.category.slug}`}
+          <Link
+            href={`/category/${content.category.slug}`}
             className="text-primary hover:underline"
           >
             📁 {content.category.name}
@@ -100,22 +124,19 @@ export default function PublicArticleDetail({ params }) {
         )}
       </div>
 
-      {/* Featured Image */}
       {content.featuredImage && (
         <div className="mb-6 rounded-lg overflow-hidden">
           <img
             src={content.featuredImage}
             alt={content.title}
             className="w-full max-h-[500px] object-cover"
-            onError={(e) => (e.target.style.display = "none")}
+            onError={(e) => (e.currentTarget.style.display = "none")}
           />
         </div>
       )}
 
-      {/* Content */}
       <ArticleContent content={content.content} />
 
-      {/* Tags */}
       {content.tags && content.tags.length > 0 && (
         <div className="mt-8 pt-4 border-t">
           <h3 className="font-semibold mb-3">Tags:</h3>
@@ -123,7 +144,7 @@ export default function PublicArticleDetail({ params }) {
             {content.tags.map((tag) => (
               <Link
                 key={tag.id}
-                href={`/public/tag/${tag.slug}`}
+                href={`/article?tagId=${encodeURIComponent(tag.id)}`}
                 className="px-3 py-1 bg-muted text-muted-foreground rounded-full text-sm hover:bg-muted/80 transition"
               >
                 #{tag.name}

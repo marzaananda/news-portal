@@ -1,14 +1,15 @@
+// frontend/news-mugen/src/service/upload.service.js
 import { apiClient } from "@/lib/api-client";
 
 export const uploadService = {
-  uploadArticleImage: (file) => {
+  uploadArticleImage: (articleId, file) => {
     const formData = new FormData();
-    formData.append("file", file);
-    return apiClient.post("/upload/article", formData);
+    formData.append("image", file);
+    return apiClient.post(`/upload/article/${articleId}`, formData);
   },
   uploadAvatar: (file) => {
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("avatar", file);
     return apiClient.post("/upload/avatar", formData);
   },
 };

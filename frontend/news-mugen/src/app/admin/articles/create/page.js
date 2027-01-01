@@ -4,12 +4,13 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useAuth } from "@/context/AuthContext";
+import { createArticle } from "@/service/article.service";
+import { categoryService } from "@/service/category.service";
+import { getTags } from "@/service/tag.service";
 import { ArticleForm } from "@/components/admin/article/ArticleForm";
 
 export default function CreateArticlePage() {
   const router = useRouter();
-  const { token } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [categories, setCategories] = useState([]);
@@ -22,8 +23,7 @@ export default function CreateArticlePage() {
 
   const fetchCategories = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/categories`);
-      const data = await res.json();
+      const data = await categoryService.getAll();
       setCategories(data.data || []);
     } catch (error) {
       console.error("Failed to fetch categories:", error);
@@ -32,8 +32,7 @@ export default function CreateArticlePage() {
 
   const fetchTags = async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/tags`);
-      const data = await res.json();
+      const data = await getTags();
       setTags(data.data || []);
     } catch (error) {
       console.error("Failed to fetch tags:", error);
@@ -45,24 +44,10 @@ export default function CreateArticlePage() {
     setError("");
 
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/articles`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(formData),
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to create article");
-      }
-
-      const data = await res.json();
+      const data = await createArticle(formData);
       router.push(`/admin/articles/${data.data.id}`);
     } catch (error) {
-      setError(error.message);
+      setError(error.message || "Failed to create article");
       setLoading(false);
     }
   };
