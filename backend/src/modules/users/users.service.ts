@@ -1,8 +1,14 @@
-// src/modules/users/users.service.ts
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+// backend/src/modules/users/users.service.ts
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NotificationsService } from '../notification/notifications.service';
 import { NotificationPriority, NotificationType } from '@prisma/client';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
@@ -11,7 +17,6 @@ export class UsersService {
     private notificationsService: NotificationsService,
   ) {}
 
-  // ============ GET USER BY ID ============
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({
       where: { id },
@@ -33,26 +38,21 @@ export class UsersService {
         upgradeRequestStatus: true,
         upgradeRequestedAt: true,
         _count: {
-          select: {
-            articles: true,
-            comments: true,
-            likes: true,
-          },
+          select: { articles: true, comments: true, likes: true },
         },
       },
     });
 
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
+    if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
-  // ============ GET USER BY USERNAME ============
   async findByUsername(username: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { username },
+    const user = await this.prisma.user.findFirst({
+      where: {
+        username: { equals: username.trim(), mode: 'insensitive' },
+        isActive: true,
+      },
       select: {
         id: true,
         name: true,
@@ -62,15 +62,10 @@ export class UsersService {
         location: true,
         website: true,
         role: true,
-        isOnline: true,
-        isActive: true,
-        lastSeen: true,
         createdAt: true,
         _count: {
           select: {
-            articles: {
-              where: { status: 'PUBLISHED' },
-            },
+            articles: { where: { status: 'PUBLISHED' } },
             comments: true,
             likes: true,
           },
@@ -78,25 +73,21 @@ export class UsersService {
       },
     });
 
-    if (!user) {
-      throw new NotFoundException(`User @${username} not found`);
-    }
-
+    if (!user) throw new NotFoundException(`User @${username} not found`);
     return user;
   }
 
-  // ============ UPDATE PROFILE ============
-  async updateProfile(userId: string, data: any) {
+  async updateProfile(userId: string, data: UpdateProfileDto) {
     const { name, bio, location, website, avatar } = data;
 
-    const user = await this.prisma.user.update({
+    return this.prisma.user.update({
       where: { id: userId },
       data: {
-        ...(name && { name }),
-        ...(bio !== undefined && { bio }),
-        ...(location !== undefined && { location }),
-        ...(website !== undefined && { website }),
-        ...(avatar && { avatar }),
+        ...(name !== undefined && { name: name.trim() }),
+        ...(bio !== undefined && { bio: bio.trim() }),
+        ...(location !== undefined && { location: location.trim() }),
+        ...(website !== undefined && { website: website.trim() }),
+        ...(avatar !== undefined && { avatar: avatar.trim() }),
       },
       select: {
         id: true,
@@ -113,13 +104,10 @@ export class UsersService {
         updatedAt: true,
       },
     });
-
-    return user;
   }
 
-  // ============ UPDATE ONLINE STATUS ============
   async updateOnlineStatus(userId: string, isOnline: boolean) {
-    const user = await this.prisma.user.update({
+    return this.prisma.user.update({
       where: { id: userId },
       data: {
         isOnline,
@@ -133,34 +121,23 @@ export class UsersService {
         lastSeen: true,
       },
     });
-
-    return user;
   }
 
-  // ============ GET ONLINE STATUS ============
   async getOnlineStatus(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        isOnline: true,
-        lastSeen: true,
-      },
+      select: { id: true, name: true, isOnline: true, lastSeen: true },
     });
 
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
+    if (!user) throw new NotFoundException('User not found');
     return user;
   }
 
-  // ============ GET ONLINE USERS ============
-  async getOnlineUsers(limit: number = 50) {
-    const users = await this.prisma.user.findMany({
+  async getOnlineUsers(limit = 50) {
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    return this.prisma.user.findMany({
       where: { isOnline: true, isActive: true },
-      take: limit,
+      take: safeLimit,
       select: {
         id: true,
         name: true,
@@ -170,96 +147,58 @@ export class UsersService {
       },
       orderBy: { name: 'asc' },
     });
-
-    return users;
   }
 
-  // ============ GET MY PROFILE ============
   async getMyProfile(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        email: true,
-        avatar: true,
-        bio: true,
-        location: true,
-        website: true,
-        role: true,
-        isActive: true,
-        isOnline: true,
-        lastSeen: true,
-        createdAt: true,
-        updatedAt: true,
-        upgradeRequestStatus: true,
-        upgradeRequestedAt: true,
-        _count: {
-          select: {
-            articles: true,
-            comments: true,
-            likes: true,
-          },
-        },
-      },
-    });
-
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    return user;
+    return this.findById(userId);
   }
 
-  // ============ REQUEST ROLE ============
-  async requestRole(userId: string, requestedRole: string, reason: string) {
-    const validRoles = ['EDITOR', 'ADMIN'];
-    if (!validRoles.includes(requestedRole)) {
-      throw new BadRequestException(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
+  async requestRole(userId: string, requestedRole: 'EDITOR', reason: string) {
+    if (requestedRole !== 'EDITOR') {
+      throw new BadRequestException('Only EDITOR role can be requested');
     }
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: { id: true, role: true, upgradeRequestStatus: true },
     });
 
-    if (!user) {
-      throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role !== 'USER') {
+      throw new BadRequestException(`You are already a ${user.role}`);
     }
-
-    if (user.role === requestedRole) {
-      throw new BadRequestException(`You are already a ${requestedRole}`);
-    }
-
     if (user.upgradeRequestStatus === 'PENDING') {
-      throw new BadRequestException('You already have a pending role request. Please wait for admin approval.');
+      throw new BadRequestException(
+        'You already have a pending role request. Please wait for admin approval.',
+      );
     }
 
+    const requestedAt = new Date();
     await this.prisma.user.update({
       where: { id: userId },
       data: {
-        upgradeRequestedAt: new Date(),
+        upgradeRequestedAt: requestedAt,
         upgradeRequestStatus: 'PENDING',
       },
     });
 
-    // Kirim notifikasi ke admin
-    await this.notificationsService.notifyRoleRequest(userId, requestedRole, reason);
+    await this.notificationsService.notifyRoleRequest(
+      userId,
+      requestedRole,
+      reason.trim(),
+    );
 
     return {
       userId,
       requestedRole,
       status: 'PENDING',
-      requestedAt: new Date().toISOString(),
+      requestedAt: requestedAt.toISOString(),
     };
   }
 
-  // ============ GET PENDING ROLE REQUESTS (ADMIN) ============
   async getPendingRoleRequests() {
-    const users = await this.prisma.user.findMany({
-      where: {
-        upgradeRequestStatus: 'PENDING',
-      },
+    return this.prisma.user.findMany({
+      where: { upgradeRequestStatus: 'PENDING' },
       select: {
         id: true,
         name: true,
@@ -269,109 +208,99 @@ export class UsersService {
         upgradeRequestedAt: true,
         upgradeRequestStatus: true,
       },
-      orderBy: {
-        upgradeRequestedAt: 'desc',
-      },
+      orderBy: { upgradeRequestedAt: 'desc' },
     });
-
-    return users;
   }
 
-  // ============ APPROVE/REJECT ROLE REQUEST (ADMIN) ============
-async approveRoleRequest(
-  userId: string,
-  adminId: string,
-  role: string,
-  approved: boolean,
-  adminNote?: string,
-) {
-  const validRoles = ['USER', 'EDITOR', 'ADMIN'];
-  if (!validRoles.includes(role)) {
-    throw new BadRequestException(`Invalid role. Must be one of: ${validRoles.join(', ')}`);
-  }
-
-  const userToUpdate = await this.prisma.user.findUnique({
-    where: { id: userId },
-  });
-
-  if (!userToUpdate) {
-    throw new NotFoundException('User not found');
-  }
-
-  if (userId === adminId) {
-    throw new ForbiddenException('You cannot change your own role');
-  }
-
-  // ✅ Cek status dengan lebih baik
-  console.log('📝 User upgrade status:', userToUpdate.upgradeRequestStatus);
-  
-  // ✅ Jika tidak ada pending request, tetap bisa update role (direct change)
-  const isApproved = approved !== undefined ? approved : true;
-
-  const updateData: any = {
-    role,
-  };
-
-  // ✅ Update status request jika ada
-  if (userToUpdate.upgradeRequestStatus === 'PENDING') {
-    updateData.upgradeRequestStatus = isApproved ? 'APPROVED' : 'REJECTED';
-  } else {
-    // ✅ Jika tidak ada pending request, tetap update role tanpa mengubah status
-    console.log('📝 No pending request, updating role directly');
-  }
-
-  const updatedUser = await this.prisma.user.update({
-    where: { id: userId },
-    data: updateData,
-    select: {
-      id: true,
-      name: true,
-      username: true,
-      email: true,
-      role: true,
-      upgradeRequestStatus: true,
-      updatedAt: true,
-    },
-  });
-
-  // ✅ Kirim notifikasi ke user jika ada pending request
-  if (userToUpdate.upgradeRequestStatus === 'PENDING') {
-    if (isApproved) {
-      await this.notificationsService.notifyRoleApproved(
-        userId,
-        role,
-        adminNote || 'Congratulations! Your request has been approved.',
-      );
-    } else {
-      await this.notificationsService.notifyRoleRejected(
-        userId,
-        role,
-        adminNote || 'Your request has been rejected. Please contact admin for more information.',
-      );
+  async approveRoleRequest(
+    userId: string,
+    adminId: string,
+    role: 'USER' | 'EDITOR' | 'ADMIN',
+    approved: boolean,
+    adminNote?: string,
+  ) {
+    if (userId === adminId) {
+      throw new ForbiddenException('You cannot change your own role');
     }
-  } else {
-    // ✅ Kirim notifikasi untuk direct role change
-    await this.notificationsService.create({
-      type: NotificationType.SYSTEM_ANNOUNCEMENT,
-      title: 'Role Updated by Admin',
-      message: `Your role has been updated to ${role} by admin. ${adminNote || ''}`,
-      userId: userId,
-      actorId: adminId,
-      priority: NotificationPriority.MEDIUM,
-      link: `/settings/profile`,
-      metadata: {
-        newRole: role,
-        oldRole: userToUpdate.role,
-        adminNote,
-        changedBy: adminId,
+
+    const userToUpdate = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true, upgradeRequestStatus: true },
+    });
+
+    if (!userToUpdate) throw new NotFoundException('User not found');
+
+    const isPending = userToUpdate.upgradeRequestStatus === 'PENDING';
+    const updateData: any = {};
+
+    // KRITIS: Role hanya diubah jika disetujui (approved === true)
+    if (approved) {
+      updateData.role = role;
+      // Cabut refresh token saat role berubah agar token baru mencerminkan role terbaru
+      if (userToUpdate.role !== role) {
+        updateData.refreshToken = null;
+      }
+    }
+
+    if (isPending) {
+      updateData.upgradeRequestStatus = approved ? 'APPROVED' : 'REJECTED';
+    } else if (!approved) {
+      throw new BadRequestException('No pending role request to reject');
+    }
+
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        email: true,
+        role: true,
+        upgradeRequestStatus: true,
+        updatedAt: true,
       },
     });
-  }
 
-  return {
-    success: true,
-    message: `User role ${isApproved ? 'updated to' : 'rejected for'} ${role}`,
-    data: updatedUser,
-  };
-}
+    if (isPending) {
+      if (approved) {
+        await this.notificationsService.notifyRoleApproved(
+          userId,
+          role,
+          adminNote || 'Congratulations! Your request has been approved.',
+        );
+      } else {
+        await this.notificationsService.notifyRoleRejected(
+          userId,
+          role,
+          adminNote ||
+            'Your request has been rejected. Please contact admin for more information.',
+        );
+      }
+    } else {
+      await this.notificationsService.create({
+        type: NotificationType.SYSTEM_ANNOUNCEMENT,
+        title: 'Role Updated by Admin',
+        message: `Your role has been updated to ${role} by admin. ${adminNote || ''}`.trim(),
+        userId,
+        actorId: adminId,
+        priority: NotificationPriority.MEDIUM,
+        link: '/settings/profile',
+        metadata: {
+          newRole: role,
+          oldRole: userToUpdate.role,
+          adminNote,
+          changedBy: adminId,
+        },
+      });
+    }
+
+    return {
+      success: true,
+      message: approved
+        ? `User role updated to ${role}`
+        : `Role request for ${role} rejected`,
+      data: updatedUser,
+    };
+  }
 }

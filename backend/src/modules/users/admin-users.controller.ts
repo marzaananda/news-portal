@@ -1,61 +1,48 @@
-// src/modules/users/admin-users.controller.ts
+// backend/src/modules/users/admin-users.controller.ts
 import {
   Controller,
   Get,
-  Put,
   Delete,
   Patch,
   Param,
-  Body,
   Query,
   Request,
-  UseGuards,
+  ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { UsersService } from './users.service';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from '../../common/enums/role.enum';
-import { JwtAuthGuard } from '../../common/guards/jwt.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
+import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 
 @Controller('users')
-@UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.ADMIN)
 export class AdminUsersController {
-  constructor(
-    private prisma: PrismaService,
-    private usersService: UsersService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
 
-  // ============ GET ALL USERS ============
   @Get()
-  async getAllUsers(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('search') search?: string,
-    @Query('role') role?: string,
-    @Query('isActive') isActive?: string,
-  ) {
-    const take = limit ? parseInt(limit) : 20;
-    const currentPage = page ? parseInt(page) : 1;
+  async getAllUsers(@Query() query: AdminUsersQueryDto) {
+    const currentPage = Math.max(1, query.page || 1);
+    const take = Math.min(100, Math.max(1, query.limit || 20));
     const skip = (currentPage - 1) * take;
 
     const where: any = {};
 
-    if (search) {
+    if (query.search?.trim()) {
+      const keyword = query.search.trim();
       where.OR = [
-        { name: { contains: search, mode: 'insensitive' } },
-        { email: { contains: search, mode: 'insensitive' } },
-        { username: { contains: search, mode: 'insensitive' } },
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { email: { contains: keyword, mode: 'insensitive' } },
+        { username: { contains: keyword, mode: 'insensitive' } },
       ];
     }
 
-    if (role && ['USER', 'EDITOR', 'ADMIN'].includes(role)) {
-      where.role = role;
+    if (query.role) {
+      where.role = query.role;
     }
 
-    if (isActive !== undefined) {
-      where.isActive = isActive === 'true';
+    if (query.isActive !== undefined) {
+      where.isActive = query.isActive === 'true';
     }
 
     const [users, total] = await Promise.all([
@@ -78,11 +65,7 @@ export class AdminUsersController {
           upgradeRequestStatus: true,
           upgradeRequestedAt: true,
           _count: {
-            select: {
-              articles: true,
-              comments: true,
-              likes: true,
-            },
+            select: { articles: true, comments: true, likes: true },
           },
         },
         orderBy: { createdAt: 'desc' },
@@ -90,6 +73,7 @@ export class AdminUsersController {
       this.prisma.user.count({ where }),
     ]);
 
+    const pages = Math.ceil(total / take);
     return {
       success: true,
       data: users,
@@ -97,16 +81,19 @@ export class AdminUsersController {
         page: currentPage,
         limit: take,
         total,
-        pages: Math.ceil(total / take),
-        hasNext: currentPage < Math.ceil(total / take),
+        pages,
+        hasNext: currentPage < pages,
         hasPrevious: currentPage > 1,
       },
     };
   }
 
-  // ============ GET USER STATISTICS ============
   @Get('admin/stats')
   async getUserStats() {
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
     const [
       totalUsers,
       activeUsers,
@@ -124,13 +111,7 @@ export class AdminUsersController {
       this.prisma.user.count({ where: { role: 'EDITOR' } }),
       this.prisma.user.count({ where: { role: 'USER' } }),
       this.prisma.user.count({ where: { upgradeRequestStatus: 'PENDING' } }),
-      this.prisma.user.count({
-        where: {
-          createdAt: {
-            gte: new Date(new Date().setDate(1)),
-          },
-        },
-      }),
+      this.prisma.user.count({ where: { createdAt: { gte: startOfMonth } } }),
     ]);
 
     return {
@@ -148,30 +129,34 @@ export class AdminUsersController {
     };
   }
 
-  // ============ TOGGLE USER ACTIVE STATUS ============
   @Patch(':id/toggle-active')
   async toggleUserActive(@Param('id') id: string, @Request() req) {
     if (id === req.user.id) {
-      return {
-        success: false,
-        message: 'You cannot deactivate your own account',
-      };
+      throw new ForbiddenException('You cannot deactivate your own account');
     }
 
     const userToUpdate = await this.prisma.user.findUnique({
       where: { id },
+      select: { id: true, isActive: true },
     });
 
     if (!userToUpdate) {
-      return {
-        success: false,
-        message: 'User not found',
-      };
+      throw new NotFoundException('User not found');
     }
+
+    const nextActive = !userToUpdate.isActive;
 
     const updatedUser = await this.prisma.user.update({
       where: { id },
-      data: { isActive: !userToUpdate.isActive },
+      data: {
+        isActive: nextActive,
+        // Cabut refresh token dan set offline segera saat akun dinonaktifkan
+        ...(!nextActive && {
+          refreshToken: null,
+          isOnline: false,
+          lastSeen: new Date(),
+        }),
+      },
       select: {
         id: true,
         name: true,
@@ -188,30 +173,22 @@ export class AdminUsersController {
     };
   }
 
-  // ============ DELETE USER ============
   @Delete(':id')
   async deleteUser(@Param('id') id: string, @Request() req) {
     if (id === req.user.id) {
-      return {
-        success: false,
-        message: 'You cannot delete your own account',
-      };
+      throw new ForbiddenException('You cannot delete your own account');
     }
 
     const userToDelete = await this.prisma.user.findUnique({
       where: { id },
+      select: { id: true, name: true },
     });
 
     if (!userToDelete) {
-      return {
-        success: false,
-        message: 'User not found',
-      };
+      throw new NotFoundException('User not found');
     }
 
-    await this.prisma.user.delete({
-      where: { id },
-    });
+    await this.prisma.user.delete({ where: { id } });
 
     return {
       success: true,

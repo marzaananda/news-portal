@@ -1,5 +1,11 @@
-// src/modules/users/dto/update-profile.dto.ts
-import { IsString, IsOptional, IsUrl, MaxLength } from 'class-validator';
+// backend/src/modules/users/dto/update-profile.dto.ts
+import {
+  IsString,
+  IsOptional,
+  IsUrl,
+  MaxLength,
+  Matches,
+} from 'class-validator';
 
 export class UpdateProfileDto {
   @IsString()
@@ -17,11 +23,19 @@ export class UpdateProfileDto {
   @MaxLength(50)
   location?: string;
 
-  @IsUrl()
+  @IsUrl(
+    { protocols: ['http', 'https'], require_protocol: true },
+    { message: 'Website must be a valid http(s) URL' },
+  )
+  @MaxLength(200)
   @IsOptional()
   website?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(500)
+  @Matches(/^(https?:\/\/|\/)/, {
+    message: 'Avatar must be a valid http(s) URL or relative path',
+  })
   avatar?: string;
 }

@@ -1,32 +1,38 @@
 // backend/src/modules/comments/comments.service.ts
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateCommentDto } from './dto/create-comments.dto';
 import { UpdateCommentDto } from './dto/update-comments.dto';
+import { CommentQueryDto } from './dto/comment-query.dto';
 import { NotificationPriority, NotificationType } from '@prisma/client';
 import { NotificationsService } from '../notification/notifications.service';
+
+const MAX_MENTIONS_PER_COMMENT = 5;
 
 @Injectable()
 export class CommentsService {
   constructor(
     private prisma: PrismaService,
-    private notificationsService: NotificationsService, // ✅ Inject
+    private notificationsService: NotificationsService,
   ) {}
 
   async create(createCommentDto: CreateCommentDto, userId: string) {
     const { articleId, content, parentId } = createCommentDto;
+    const trimmedContent = content?.trim();
 
-    // ✅ Validasi: articleId wajib ada
     if (!articleId) {
       throw new BadRequestException('articleId is required');
     }
 
-    // ✅ Validasi: content wajib ada
-    if (!content || content.trim().length === 0) {
-      throw new BadRequestException('Content cannot be empty');
+    if (!trimmedContent || trimmedContent.length < 2) {
+      throw new BadRequestException('Content must be at least 2 characters');
     }
 
-    // Cek apakah artikel ada
     const article = await this.prisma.article.findUnique({
       where: { id: articleId },
       select: { id: true, status: true, authorId: true, title: true },
@@ -36,18 +42,43 @@ export class CommentsService {
       throw new NotFoundException('Article not found');
     }
 
-    // Cek apakah artikel sudah dipublish
     if (article.status !== 'PUBLISHED') {
       throw new BadRequestException('Cannot comment on unpublished article');
     }
 
-    // ✅ Buat comment dulu
+    // Validasi parent SEBELUM membuat komentar (cegah reply lintas artikel / ke komentar HIDDEN)
+    let parentComment: {
+      id: string;
+      status: string;
+      articleId: string;
+      authorId: string;
+    } | null = null;
+
+    if (parentId) {
+      parentComment = await this.prisma.comment.findUnique({
+        where: { id: parentId },
+        select: { id: true, status: true, articleId: true, authorId: true },
+      });
+
+      if (!parentComment) {
+        throw new NotFoundException('Parent comment not found');
+      }
+      if (parentComment.articleId !== articleId) {
+        throw new BadRequestException(
+          'Parent comment does not belong to this article',
+        );
+      }
+      if (parentComment.status !== 'PUBLISHED') {
+        throw new BadRequestException('Cannot reply to an unavailable comment');
+      }
+    }
+
     const comment = await this.prisma.comment.create({
       data: {
-        content: content.trim(),
+        content: trimmedContent,
         articleId,
         authorId: userId,
-        parentId,
+        parentId: parentComment ? parentComment.id : null,
         status: 'PUBLISHED',
       },
       include: {
@@ -60,6 +91,7 @@ export class CommentsService {
           },
         },
         replies: {
+          where: { status: 'PUBLISHED' },
           include: {
             author: {
               select: {
@@ -70,88 +102,85 @@ export class CommentsService {
               },
             },
           },
-          orderBy: {
-            createdAt: 'asc',
-          },
+          orderBy: { createdAt: 'asc' },
         },
       },
     });
 
-    // ✅ Dapatkan data commenter
     const commenter = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { name: true, username: true },
     });
+    const actorName = commenter?.name || commenter?.username || 'Someone';
+    const preview = `${trimmedContent.substring(0, 100)}${trimmedContent.length > 100 ? '...' : ''}`;
 
-    // ✅ Jika parentId ada (reply), kirim notifikasi ke author parent comment
-    if (parentId) {
-      const parent = await this.prisma.comment.findUnique({
-        where: { id: parentId },
-        select: { id: true, status: true, articleId: true, authorId: true },
+    // Notifikasi reply ke pemilik parent comment
+    if (parentComment && parentComment.authorId !== userId) {
+      await this.notificationsService.create({
+        type: NotificationType.COMMENT_REPLY,
+        title: 'New Reply to Your Comment 💬',
+        message: `${actorName} replied to your comment: "${preview}"`,
+        userId: parentComment.authorId,
+        actorId: userId,
+        priority: NotificationPriority.MEDIUM,
+        link: `/articles/${articleId}#comment-${parentComment.id}`,
+        metadata: {
+          commentId: parentComment.id,
+          articleId,
+          content: trimmedContent.substring(0, 500),
+          replyId: comment.id,
+        },
       });
-
-      if (parent && parent.authorId !== userId) {
-        await this.notificationsService.create({
-          type: NotificationType.COMMENT_REPLY, // ✅ Dari Prisma
-          title: 'New Reply to Your Comment 💬',
-          message: `${commenter?.name || commenter?.username || 'Someone'} replied to your comment: "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
-          userId: parent.authorId,
-          actorId: userId,
-          priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
-          link: `/articles/${articleId}#comment-${parentId}`,
-          metadata: {
-            commentId: parentId,
-            articleId,
-            content: content.substring(0, 500),
-            replyId: comment.id,
-          },
-        });
-      }
     }
 
-    // ✅ Kirim notifikasi ke author artikel (jika bukan dirinya sendiri dan bukan reply)
-    if (!parentId && article.authorId !== userId) {
+    // Notifikasi komentar baru ke penulis artikel
+    if (!parentComment && article.authorId !== userId) {
       await this.notificationsService.create({
-        type: NotificationType.ARTICLE_COMMENT, // ✅ Dari Prisma
+        type: NotificationType.ARTICLE_COMMENT,
         title: 'New Comment on Your Article 💬',
-        message: `${commenter?.name || commenter?.username || 'Someone'} commented on "${article.title}": "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
+        message: `${actorName} commented on "${article.title}": "${preview}"`,
         userId: article.authorId,
         actorId: userId,
-        priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
+        priority: NotificationPriority.MEDIUM,
         link: `/articles/${articleId}#comment-${comment.id}`,
         metadata: {
           articleId,
           articleTitle: article.title,
           commentId: comment.id,
-          content: content.substring(0, 500),
+          content: trimmedContent.substring(0, 500),
         },
       });
     }
 
-    // ✅ Extract mentions dan kirim notifikasi
-    const mentions = this.extractMentions(content);
-    
-    for (const username of mentions) {
-      const mentionedUser = await this.prisma.user.findUnique({
-        where: { username: username.toLowerCase() },
+    // Deduplikasi & batasi mention (1 query findMany, bukan N+1 loop)
+    const mentions = this.extractMentions(trimmedContent);
+    if (mentions.length > 0) {
+      const mentionedUsers = await this.prisma.user.findMany({
+        where: {
+          username: { in: mentions },
+          id: { not: userId },
+        },
+        select: { id: true },
       });
 
-      if (mentionedUser && mentionedUser.id !== userId) {
-        await this.notificationsService.create({
-          type: NotificationType.MENTION, // ✅ Dari Prisma
-          title: 'You Were Mentioned 📝',
-          message: `${commenter?.name || commenter?.username || 'Someone'} mentioned you in a comment: "${content.substring(0, 100)}${content.length > 100 ? '...' : ''}"`,
-          userId: mentionedUser.id,
-          actorId: userId,
-          priority: NotificationPriority.MEDIUM, // ✅ Dari Prisma
-          link: `/articles/${articleId}#comment-${comment.id}`,
-          metadata: {
-            commentId: comment.id,
-            articleId,
-            content: content.substring(0, 500),
-          },
-        });
-      }
+      await Promise.all(
+        mentionedUsers.map((mentionedUser) =>
+          this.notificationsService.create({
+            type: NotificationType.MENTION,
+            title: 'You Were Mentioned 📝',
+            message: `${actorName} mentioned you in a comment: "${preview}"`,
+            userId: mentionedUser.id,
+            actorId: userId,
+            priority: NotificationPriority.MEDIUM,
+            link: `/articles/${articleId}#comment-${comment.id}`,
+            metadata: {
+              commentId: comment.id,
+              articleId,
+              content: trimmedContent.substring(0, 500),
+            },
+          }),
+        ),
+      );
     }
 
     return {
@@ -161,15 +190,17 @@ export class CommentsService {
     };
   }
 
-  // ✅ Method untuk extract mentions dari text
   private extractMentions(text: string): string[] {
     const regex = /@(\w+)/g;
     const matches = text.match(regex);
     if (!matches) return [];
-    return matches.map(m => m.substring(1).toLowerCase());
+    const unique = Array.from(
+      new Set(matches.map((m) => m.substring(1).toLowerCase())),
+    );
+    return unique.slice(0, MAX_MENTIONS_PER_COMMENT);
   }
 
-  async findAll(query: any) {
+  async findAll(query: CommentQueryDto) {
     const {
       page = 1,
       limit = 10,
@@ -180,8 +211,9 @@ export class CommentsService {
       sortOrder = 'desc',
     } = query;
 
-    const skip = (Number(page) - 1) * Number(limit);
-    const take = Number(limit);
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 10));
+    const skip = (safePage - 1) * safeLimit;
 
     const where: any = {};
 
@@ -231,11 +263,11 @@ export class CommentsService {
           [sortBy]: sortOrder,
         },
         skip,
-        take,
+        take: safeLimit,
       }),
     ]);
 
-    const formattedComments = comments.map(comment => ({
+    const formattedComments = comments.map((comment) => ({
       id: comment.id,
       content: comment.content,
       status: comment.status,
@@ -251,10 +283,10 @@ export class CommentsService {
       success: true,
       data: formattedComments,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page: safePage,
+        limit: safeLimit,
         total,
-        totalPages: Math.ceil(total / Number(limit)),
+        totalPages: Math.ceil(total / safeLimit),
       },
     };
   }
@@ -289,9 +321,7 @@ export class CommentsService {
               },
             },
           },
-          orderBy: {
-            createdAt: 'asc',
-          },
+          orderBy: { createdAt: 'asc' },
         },
         _count: {
           select: {
@@ -315,6 +345,7 @@ export class CommentsService {
   async update(id: string, updateCommentDto: UpdateCommentDto, userId: string) {
     const comment = await this.prisma.comment.findUnique({
       where: { id },
+      select: { id: true, authorId: true, status: true },
     });
 
     if (!comment) {
@@ -323,17 +354,31 @@ export class CommentsService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: { role: true },
     });
 
-    if (comment.authorId !== userId && user?.role !== 'ADMIN') {
-      throw new ForbiddenException('You do not have permission to update this comment');
+    const isAdmin = user?.role === 'ADMIN';
+
+    if (comment.authorId !== userId && !isAdmin) {
+      throw new ForbiddenException(
+        'You do not have permission to update this comment',
+      );
+    }
+
+    // Komentar yang sudah disembunyikan/ditandai Admin tidak boleh diedit ulang oleh user biasa
+    if (!isAdmin && comment.status !== 'PUBLISHED') {
+      throw new ForbiddenException('Moderated comments cannot be edited');
+    }
+
+    const trimmedContent = updateCommentDto.content?.trim();
+    if (!trimmedContent || trimmedContent.length < 2) {
+      throw new BadRequestException('Content must be at least 2 characters');
     }
 
     const updatedComment = await this.prisma.comment.update({
       where: { id },
       data: {
-        content: updateCommentDto.content?.trim(),
-        status: updateCommentDto.status,
+        content: trimmedContent,
       },
       include: {
         author: {
@@ -364,6 +409,7 @@ export class CommentsService {
   async remove(id: string, userId: string) {
     const comment = await this.prisma.comment.findUnique({
       where: { id },
+      select: { id: true, authorId: true },
     });
 
     if (!comment) {
@@ -372,20 +418,19 @@ export class CommentsService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
+      select: { role: true },
     });
 
     if (comment.authorId !== userId && user?.role !== 'ADMIN') {
-      throw new ForbiddenException('You do not have permission to delete this comment');
+      throw new ForbiddenException(
+        'You do not have permission to delete this comment',
+      );
     }
 
-    // Delete all replies first
-    await this.prisma.comment.deleteMany({
-      where: { parentId: id },
-    });
-
-    await this.prisma.comment.delete({
-      where: { id },
-    });
+    await this.prisma.$transaction([
+      this.prisma.comment.deleteMany({ where: { parentId: id } }),
+      this.prisma.comment.delete({ where: { id } }),
+    ]);
 
     return {
       success: true,
@@ -393,18 +438,17 @@ export class CommentsService {
     };
   }
 
-  async updateStatus(id: string, status: string) {
+  async updateStatus(
+    id: string,
+    status: 'PUBLISHED' | 'HIDDEN' | 'FLAGGED',
+  ) {
     const comment = await this.prisma.comment.findUnique({
       where: { id },
+      select: { id: true },
     });
 
     if (!comment) {
       throw new NotFoundException(`Comment with ID ${id} not found`);
-    }
-
-    const validStatuses = ['PUBLISHED', 'HIDDEN', 'FLAGGED'];
-    if (!validStatuses.includes(status)) {
-      throw new BadRequestException(`Invalid status. Must be one of: ${validStatuses.join(', ')}`);
     }
 
     const updatedComment = await this.prisma.comment.update({
@@ -437,9 +481,8 @@ export class CommentsService {
   }
 
   async getCommentsByArticle(articleId: string) {
-    // ✅ Validasi artikel ada
-    const article = await this.prisma.article.findUnique({
-      where: { id: articleId },
+    const article = await this.prisma.article.findFirst({
+      where: { id: articleId, status: 'PUBLISHED' },
       select: { id: true },
     });
 
@@ -463,9 +506,7 @@ export class CommentsService {
           },
         },
         replies: {
-          where: {
-            status: 'PUBLISHED',
-          },
+          where: { status: 'PUBLISHED' },
           include: {
             author: {
               select: {
@@ -476,19 +517,13 @@ export class CommentsService {
               },
             },
           },
-          orderBy: {
-            createdAt: 'asc',
-          },
+          orderBy: { createdAt: 'asc' },
         },
         _count: {
-          select: {
-            likes: true,
-          },
+          select: { likes: true },
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { createdAt: 'desc' },
     });
 
     return {
@@ -504,23 +539,16 @@ export class CommentsService {
       this.prisma.comment.count({ where: { status: 'FLAGGED' } }),
       this.prisma.comment.count({ where: { status: 'HIDDEN' } }),
     ]);
-    console.log('Stats:', { total, published, flagged, hidden }); // ✅ Debug
+
     return {
       success: true,
-      data: {
-        total,
-        published,
-        flagged,
-        hidden,
-      },
+      data: { total, published, flagged, hidden },
     };
   }
 
-  // ✅ NEW: Get comments stats by article
   async getCommentsStatsByArticle(articleId: string) {
-    // Cek apakah artikel ada
-    const article = await this.prisma.article.findUnique({
-      where: { id: articleId },
+    const article = await this.prisma.article.findFirst({
+      where: { id: articleId, status: 'PUBLISHED' },
       select: { id: true },
     });
 
@@ -537,12 +565,7 @@ export class CommentsService {
 
     return {
       success: true,
-      data: {
-        total,
-        published,
-        flagged,
-        hidden,
-      },
+      data: { total, published, flagged, hidden },
     };
   }
 }

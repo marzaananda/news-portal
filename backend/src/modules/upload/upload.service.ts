@@ -1,63 +1,99 @@
-// src/modules/upload/upload.service.ts
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+// backend/src/modules/upload/upload.service.ts
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as fs from 'fs';
 import * as path from 'path';
+import { detectImageSignature } from './utils/file-signature.util';
+
+const UPLOADS_ROOT = path.resolve(process.cwd(), 'uploads');
 
 @Injectable()
 export class UploadService {
   constructor(private prisma: PrismaService) {}
 
-  // Upload gambar untuk artikel
-  async uploadArticleImage(file: Express.Multer.File, articleId: string) {
-    if (!file) {
+  private assertValidImageFile(file: Express.Multer.File) {
+    if (!file?.path) {
       throw new BadRequestException('No file uploaded');
     }
 
-    // Cek apakah artikel ada
+    const detectedType = detectImageSignature(file.path);
+    if (!detectedType) {
+      this.deleteFile(file.path);
+      throw new BadRequestException(
+        'Invalid file content. Only genuine JPEG, PNG, WebP, or GIF images are allowed.',
+      );
+    }
+  }
+
+  async uploadArticleImage(
+    file: Express.Multer.File,
+    articleId: string,
+    userId: string,
+    userRole: string,
+  ) {
+    this.assertValidImageFile(file);
+
     const article = await this.prisma.article.findUnique({
-      where: { id: articleId }
+      where: { id: articleId },
+      select: { id: true, authorId: true, featuredImage: true },
     });
 
     if (!article) {
-      // Hapus file yang sudah diupload
       this.deleteFile(file.path);
       throw new NotFoundException(`Article with ID ${articleId} not found`);
     }
 
-    // Hapus gambar lama jika ada
-    if (article.featuredImage) {
-      this.deleteFile(article.featuredImage);
+    if (userRole !== 'ADMIN' && article.authorId !== userId) {
+      this.deleteFile(file.path);
+      throw new ForbiddenException(
+        'You do not have permission to update this article image',
+      );
     }
 
-    // Simpan path gambar (tanpa optimize dulu)
     const imagePath = file.path.replace(/\\/g, '/');
 
-    // Update artikel dengan path gambar
-    const updatedArticle = await this.prisma.article.update({
-      where: { id: articleId },
-      data: { featuredImage: imagePath }
-    });
+    try {
+      const updatedArticle = await this.prisma.article.update({
+        where: { id: articleId },
+        data: { featuredImage: imagePath },
+        select: {
+          id: true,
+          title: true,
+          slug: true,
+          featuredImage: true,
+          updatedAt: true,
+        },
+      });
 
-    return {
-      success: true,
-      message: 'Image uploaded successfully',
-      data: {
-        imageUrl: imagePath,
-        article: updatedArticle
+      if (article.featuredImage && article.featuredImage !== imagePath) {
+        this.deleteFile(article.featuredImage);
       }
-    };
+
+      return {
+        success: true,
+        message: 'Image uploaded successfully',
+        data: {
+          imageUrl: imagePath,
+          article: updatedArticle,
+        },
+      };
+    } catch (error) {
+      this.deleteFile(file.path);
+      throw error;
+    }
   }
 
-  // Upload avatar user
   async uploadAvatar(file: Express.Multer.File, userId: string) {
-    if (!file) {
-      throw new BadRequestException('No file uploaded');
-    }
+    this.assertValidImageFile(file);
 
-    // Cek user
     const user = await this.prisma.user.findUnique({
-      where: { id: userId }
+      where: { id: userId },
+      select: { id: true, avatar: true },
     });
 
     if (!user) {
@@ -65,36 +101,47 @@ export class UploadService {
       throw new NotFoundException('User not found');
     }
 
-    // Hapus avatar lama jika ada
-    if (user.avatar) {
-      this.deleteFile(user.avatar);
-    }
-
     const imagePath = file.path.replace(/\\/g, '/');
 
-    // Update user
-    const updatedUser = await this.prisma.user.update({
-      where: { id: userId },
-      data: { avatar: imagePath },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        avatar: true
-      }
-    });
+    try {
+      const updatedUser = await this.prisma.user.update({
+        where: { id: userId },
+        data: { avatar: imagePath },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          avatar: true,
+        },
+      });
 
-    return {
-      success: true,
-      message: 'Avatar uploaded successfully',
-      data: updatedUser
-    };
+      if (user.avatar && user.avatar !== imagePath) {
+        this.deleteFile(user.avatar);
+      }
+
+      return {
+        success: true,
+        message: 'Avatar uploaded successfully',
+        data: updatedUser,
+      };
+    } catch (error) {
+      this.deleteFile(file.path);
+      throw error;
+    }
   }
 
-  // Hapus file
   private deleteFile(filePath: string) {
     try {
-      const fullPath = path.join(process.cwd(), filePath);
+      if (!filePath || /^https?:\/\//i.test(filePath)) return;
+
+      const normalized = filePath.replace(/^\/+/, '');
+      const fullPath = path.resolve(process.cwd(), normalized);
+
+      // Proteksi Path Traversal: tolak penghapusan file di luar folder uploads/
+      if (!fullPath.startsWith(UPLOADS_ROOT + path.sep)) {
+        return;
+      }
+
       if (fs.existsSync(fullPath)) {
         fs.unlinkSync(fullPath);
       }

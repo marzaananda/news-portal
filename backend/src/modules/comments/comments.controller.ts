@@ -8,25 +8,25 @@ import {
   Body,
   Param,
   Query,
-  UseGuards,
   Req,
   HttpStatus,
   HttpCode,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { CommentsService } from './comments.service';
 import { CreateCommentDto } from './dto/create-comments.dto';
 import { UpdateCommentDto } from './dto/update-comments.dto';
-import { JwtAuthGuard } from '../../common/guards/jwt.guard';
-import { RolesGuard } from '../../common/guards/roles.guard';
+import { UpdateCommentStatusDto } from './dto/update-comment-status.dto';
+import { CommentQueryDto } from './dto/comment-query.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Public } from '../../common/decorators/public.decorator';
-import { Role } from '../../common/enums/role.enum'; 
+import { Role } from '../../common/enums/role.enum';
 
 @Controller('comments')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class CommentsController {
   constructor(private commentsService: CommentsService) {}
 
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() createCommentDto: CreateCommentDto, @Req() req) {
@@ -34,19 +34,25 @@ export class CommentsController {
   }
 
   @Get()
-  @Roles(Role.ADMIN, Role.EDITOR) 
-  async findAll(@Query() query: any) {
+  @Roles(Role.ADMIN, Role.EDITOR)
+  async findAll(@Query() query: CommentQueryDto) {
     return this.commentsService.findAll(query);
   }
 
   @Get('stats')
-  @Roles(Role.ADMIN, Role.EDITOR) 
+  @Roles(Role.ADMIN, Role.EDITOR)
   async getStats() {
     return this.commentsService.getCommentsStats();
   }
 
+  @Get('article/:articleId')
+  @Public()
+  async getCommentsByArticle(@Param('articleId') articleId: string) {
+    return this.commentsService.getCommentsByArticle(articleId);
+  }
+
   @Get(':id')
-  @Roles(Role.ADMIN, Role.EDITOR) 
+  @Roles(Role.ADMIN, Role.EDITOR)
   async findOne(@Param('id') id: string) {
     return this.commentsService.findOne(id);
   }
@@ -67,17 +73,11 @@ export class CommentsController {
   }
 
   @Put(':id/status')
-  @Roles(Role.ADMIN) 
+  @Roles(Role.ADMIN)
   async updateStatus(
     @Param('id') id: string,
-    @Body('status') status: string,
+    @Body() dto: UpdateCommentStatusDto,
   ) {
-    return this.commentsService.updateStatus(id, status);
-  }
-
-  @Get('article/:articleId')
-  @Public()
-  async getCommentsByArticle(@Param('articleId') articleId: string) {
-    return this.commentsService.getCommentsByArticle(articleId);
+    return this.commentsService.updateStatus(id, dto.status);
   }
 }
